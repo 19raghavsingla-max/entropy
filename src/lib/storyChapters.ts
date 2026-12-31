@@ -1,3 +1,5 @@
+export type AnatomyRegion = "all" | "skull" | "torso" | "limbs";
+
 export interface StoryChapter {
   index: number;
   code: string;
@@ -5,6 +7,8 @@ export interface StoryChapter {
   title: string;
   subtitle: string;
   eraNote: string;
+  paletteLabel: string;
+  accentHex: string;
   start: number;
   end: number;
   anchor: number;
@@ -13,74 +17,128 @@ export interface StoryChapter {
 export const STORY_CHAPTERS: ReadonlyArray<StoryChapter> = [
   {
     index: 0,
-    code: "ACT I",
-    id: "the-folio",
+    code: "00",
+    id: "the-lost-age",
     title: "The Lost Age",
-    subtitle: "An ancient chronicle rests in darkness. Scroll to unfold the world inside.",
-    eraNote: "FOLIO I · CLOSED",
+    subtitle:
+      "Spanning roughly 252 to 66 million years ago, the Mesozoic Era shaped the rise and fall of non-avian dinosaurs. Scroll to open the chronicle.",
+    eraNote: "MESOZOIC ERA · FOLIO I",
+    paletteLabel: "Antique Gold · Umber",
+    accentHex: "#e0ad58",
     start: 0.0,
-    end: 0.14,
+    end: 0.12,
     anchor: 0.0,
   },
   {
     index: 1,
-    code: "ACT II",
-    id: "the-unfolding",
-    title: "The Unfolding",
-    subtitle: "Layered paper ridges, ferns, and ancient horizons rise from the center crease.",
-    eraNote: "POP-UP · MECHANISM",
-    start: 0.14,
-    end: 0.32,
-    anchor: 0.23,
+    code: "01",
+    id: "the-ancient-world",
+    title: "The Ancient World",
+    subtitle:
+      "Warm Late Cretaceous floodplains supported towering conifers, ferns, and cycads. Fossilized pollen and leaf impressions preserve these vanished canopies.",
+    eraNote: "68 MYA · ECOSYSTEMS",
+    paletteLabel: "Emerald · Amber",
+    accentHex: "#55c27f",
+    start: 0.12,
+    end: 0.26,
+    anchor: 0.19,
   },
   {
     index: 2,
-    code: "ACT III",
-    id: "particle-forest",
-    title: "A Forest of Light",
-    subtitle: "Twenty-eight thousand illuminated points trace canopies, ferns, and tracks.",
-    eraNote: "68 MYA · STIPPLE WORLD",
-    start: 0.32,
-    end: 0.52,
-    anchor: 0.42,
+    code: "02",
+    id: "giants-walked-here",
+    title: "Giants Walked Here",
+    subtitle:
+      "Preserved theropod tracks—some exceeding 70–85 cm in length—record direct evidence of posture and stride. Exact running speeds remain debated.",
+    eraNote: "TRACE FOSSILS · TRACKWAYS",
+    paletteLabel: "Ochre · Bronze",
+    accentHex: "#e09446",
+    start: 0.26,
+    end: 0.4,
+    anchor: 0.33,
   },
   {
     index: 3,
-    code: "ACT IV",
-    id: "assembly",
-    title: "The Silhouette Forms",
-    subtitle: "Memory condenses from the clearing into the exact form of the predator.",
-    eraNote: "TYRANNOSAURUS REX · 28K PTS",
-    start: 0.52,
-    end: 0.72,
-    anchor: 0.62,
+    code: "03",
+    id: "the-king-emerges",
+    title: "The King Emerges",
+    subtitle:
+      "Large adult Tyrannosaurus rex specimens reached about 12 meters long. Forward-facing orbits indicate keen binocular vision; move pointer or click jaw.",
+    eraNote: "TYRANNOSAURUS REX",
+    paletteLabel: "Crimson · Burnt Orange",
+    accentHex: "#e05b3a",
+    start: 0.4,
+    end: 0.56,
+    anchor: 0.48,
   },
   {
     index: 4,
-    code: "ACT V",
-    id: "sovereign",
-    title: "The King Emerges",
-    subtitle: "Light hardens into bone, scale, and breath above the unfolded pages.",
-    eraNote: "LIVING SOVEREIGN · POC",
-    start: 0.72,
+    code: "04",
+    id: "inside-the-predator",
+    title: "Inside the Predator",
+    subtitle:
+      "With 50 to 60 serrated teeth and a heavily reinforced skull, models estimate immense bite forces—though exact peak values vary by study.",
+    eraNote: "ANATOMY · SELECT REGION",
+    paletteLabel: "Electric Amber · Ivory",
+    accentHex: "#f4bc5a",
+    start: 0.56,
+    end: 0.7,
+    anchor: 0.63,
+  },
+  {
+    index: 5,
+    code: "05",
+    id: "the-last-light",
+    title: "The Last Light",
+    subtitle:
+      "An iridium-rich clay layer and the Chicxulub crater strongly evidence an asteroid impact ~66 million years ago; volcanism's added role remains studied.",
+    eraNote: "66 MYA · K–PG BOUNDARY",
+    paletteLabel: "Volcanic Red · Violet",
+    accentHex: "#e85432",
+    start: 0.7,
+    end: 0.83,
+    anchor: 0.76,
+  },
+  {
+    index: 6,
+    code: "06",
+    id: "what-remains",
+    title: "What Remains",
+    subtitle:
+      "Rarely, rapid burial in sediment shields bone from decay long enough for minerals to replace tissue—turning brief lives into stone memory.",
+    eraNote: "FOSSIL RECORD · DEEP TIME",
+    paletteLabel: "Bone White · Pale Gold",
+    accentHex: "#ebe2cf",
+    start: 0.83,
+    end: 0.92,
+    anchor: 0.87,
+  },
+  {
+    index: 7,
+    code: "07",
+    id: "final-page",
+    title: "Your Impression of the Lost Age",
+    subtitle:
+      "Leave a note on the closing leaf. Frontend preview only—entries are validated locally and not saved to a server.",
+    eraNote: "CLOSING FOLIO · REVIEW",
+    paletteLabel: "Parchment · Gold",
+    accentHex: "#e3b96b",
+    start: 0.92,
     end: 1.0,
-    anchor: 0.88,
+    anchor: 0.98,
   },
 ] as const;
 
 export interface StoryControlState {
-  /** Shared continuous scroll progress [0, 1] written by GSAP ScrollTrigger */
   scrollTarget: number;
   scrollCurrent: number;
 
-  /** Pointer position normalized in [-1, 1] */
   pointerX: number;
   pointerY: number;
   smoothPointerX: number;
   smoothPointerY: number;
   pointerVelocity: number;
 
-  /** Optional subtle user camera look offset from drag or arrow keys */
   lookTargetX: number;
   lookTargetY: number;
   lookCurrentX: number;
@@ -89,20 +147,19 @@ export interface StoryControlState {
   lastDragX: number;
   lastDragY: number;
 
-  /** Continuous time accumulator paused when motionPaused or reducedMotion is active */
   elapsedTime: number;
 
-  /** Pulse [0, 1] triggered by optional roar button or ground thump */
   roarPulse: number;
+  starBurstPulse: number;
   thumpPulse: number;
   nextThumpTime: number;
 
-  /** Accessibility / playback flags */
+  anatomyFocus: AnatomyRegion;
+  reviewSubmitted: boolean;
+
   motionPaused: boolean;
   reducedMotion: boolean;
   soundEnabled: boolean;
-
-  /** Active chapter tracking (used only to trigger discrete side effects) */
   activeChapter: number;
 }
 
@@ -127,8 +184,12 @@ export function createInitialStoryState(): StoryControlState {
 
     elapsedTime: 0,
     roarPulse: 0,
+    starBurstPulse: 0,
     thumpPulse: 0,
     nextThumpTime: 1.8,
+
+    anatomyFocus: "all",
+    reviewSubmitted: false,
 
     motionPaused: false,
     reducedMotion: false,
