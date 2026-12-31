@@ -103,12 +103,14 @@ export function CosmosExperience() {
 
   const handleStarHover = (star: number) => {
     stateRef.current.hoveredRating = star;
+    if (star > 0) audioRef.current?.playStarChime(star);
   };
 
   const handleStarSelect = (star: number) => {
     setRating(star);
     stateRef.current.selectedRating = star;
     stateRef.current.starBurstPulse = 1.0;
+    audioRef.current?.playStarChime(star);
     setFormError("");
   };
 

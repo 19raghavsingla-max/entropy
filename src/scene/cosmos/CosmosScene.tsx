@@ -38,8 +38,8 @@ const STOPS: ReadonlyArray<CameraStop> = [
   { p: 0.33, pos: new THREE.Vector3(0.45, 4.3, 7.6), look: new THREE.Vector3(-0.35, -0.85, -0.2) },
   // 03 — THE KING: Full Ultra 260K crisp volumetric T-Rex in hero profile
   { p: 0.47, pos: new THREE.Vector3(12.2, 1.65, -0.45), look: new THREE.Vector3(0.0, 0.25, -0.05) },
-  // 04 — THE HUNT: Tight side-profile close-up keeping a single fierce amber eye in view
-  { p: 0.62, pos: new THREE.Vector3(7.4, 1.42, 2.05), look: new THREE.Vector3(0.75, 1.15, 3.6) },
+  // 04 — THE HUNT: Pulled slightly back so full roaring snout clears left edge & jaw clears dossier!
+  { p: 0.62, pos: new THREE.Vector3(8.5, 1.48, 1.75), look: new THREE.Vector3(0.45, 0.98, 3.25) },
   // 05 — EXTINCTION: Precision meteor trajectory & 4 concentric shockwave rings
   { p: 0.75, pos: new THREE.Vector3(-0.4, 1.4, 11.4), look: new THREE.Vector3(0.4, 1.1, -1.8) },
   // 06 — WHAT REMAINS: Museum-specimen fossil skeleton & sediment strata

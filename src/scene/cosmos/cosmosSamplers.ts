@@ -243,10 +243,9 @@ export function samplePredatorEye(count: number): CosmosCloud {
 
 /**
  * 01 — THE LOST WORLD (220K desktop / 100K mobile):
- * Precision-aligned Capsule-Point twilight valley — ZERO random scatter!
- * Curved latitude sky bands, concentric moon halos, woodcut mountain contours,
- * organic ribbed trees with ordered frond-arc canopies, undulating mossy ground rows,
- * concentric contour boulders, and crisp symmetrical fern ribs.
+ * Restored organic painterly prehistoric valley style (f704028) — natural billowing trees,
+ * twilight sky gradient, silky aurora wisps, glowing moon halo, pterosaurs, misty mountains,
+ * mossy ground, boulders & lush ferns — tightened with sharper surface definition & less scatter!
  */
 export function sampleLostWorld(count: number): CosmosCloud {
   const rand = createSeededRandom(22002);
@@ -257,126 +256,140 @@ export function sampleLostWorld(count: number): CosmosCloud {
   const T = new Float32Array(count);
 
   const trees: ReadonlyArray<[number, number, number, number, number]> = [
-    [-3.7, -4.6, 5.7, 1.72, 0.2],
-    [3.8, -4.4, 6.0, 1.82, -0.18],
-    [-5.9, -2.5, 6.5, 2.2, 0.14],
-    [6.1, -2.3, 6.3, 2.1, -0.15],
-    [-8.5, -0.5, 7.0, 2.38, 0.08],
-    [8.6, -0.4, 6.8, 2.3, -0.1],
-    [-7.1, -6.1, 6.1, 2.0, 0.16],
-    [7.3, -5.9, 6.4, 2.05, -0.14],
-    [-10.4, -3.5, 6.7, 2.25, 0.12],
-    [10.5, -3.3, 6.6, 2.22, -0.12],
+    [-3.6, -4.6, 5.8, 1.75, 0.22],
+    [3.8, -4.4, 6.1, 1.85, -0.18],
+    [-5.8, -2.5, 6.6, 2.25, 0.14],
+    [6.1, -2.3, 6.4, 2.15, -0.16],
+    [-8.4, -0.4, 7.1, 2.45, 0.08],
+    [8.6, -0.3, 6.9, 2.35, -0.1],
+    [-6.9, -6.2, 6.2, 2.05, 0.18],
+    [7.2, -6.0, 6.5, 2.1, -0.14],
+    [-10.4, -3.6, 6.8, 2.3, 0.12],
+    [10.5, -3.4, 6.7, 2.3, -0.12],
   ];
 
   const groundY = (x: number, z: number) =>
-    -1.62 + Math.sin(x * 0.36) * 0.16 + Math.cos(z * 0.42) * 0.14 + Math.min(0.82, Math.max(0, Math.abs(x) - 2.2) * 0.14);
+    -1.62 + Math.sin(x * 0.38) * 0.18 + Math.cos(z * 0.45) * 0.16 + Math.min(0.85, Math.max(0, Math.abs(x) - 2.2) * 0.14);
 
-  const stars: ReadonlyArray<[number, number]> = [
-    [-9.8, 6.9], [-7.4, 5.9], [-5.2, 7.2], [-3.1, 6.1], [3.3, 6.4],
-    [5.8, 7.4], [8.1, 6.2], [10.4, 7.1], [-11.2, 4.9], [11.0, 4.8],
-    [-4.3, 4.6], [4.6, 4.9], [-6.8, 3.8], [7.0, 3.9], [-1.9, 7.5], [2.1, 7.3],
+  const heroStars: ReadonlyArray<[number, number]> = [
+    [-9.6, 6.8], [-7.2, 5.8], [-4.9, 7.1], [-2.9, 6.0], [3.2, 6.3],
+    [5.7, 7.3], [8.0, 6.1], [10.3, 7.0], [-11.0, 4.9], [10.9, 4.8],
+    [-4.1, 4.7], [4.5, 4.9], [-6.6, 3.9], [6.9, 4.0],
   ];
 
   for (let i = 0; i < count; i += 1) {
     const pick = rand();
 
-    if (pick < 0.18) {
-      // ALIGNED SKY: Crisp curved latitude ribbons + concentric moon halos + deliberate constellation stars
+    if (pick < 0.2) {
+      // Natural twilight indigo-emerald sky with silky tighter aurora wisps & crisp hero stars
       const sp = rand();
-      if (sp < 0.08) {
-        const [sx, sy] = stars[Math.floor(rand() * stars.length)];
-        const ray = rand() < 0.45;
+      if (sp < 0.1) {
+        const [sx, sy] = heroStars[Math.floor(rand() * heroStars.length)];
+        const ray = rand() < 0.38;
         if (ray) {
           const horiz = rand() < 0.5;
-          const d = (rand() - 0.5) * 0.36;
-          put(i, sx + (horiz ? d : 0), sy + (horiz ? 0 : d), -12.4, 0.88, 0.94, 1.0, 1.15, rand(), 4, P, C, S, Ph, T);
+          const d = (rand() - 0.5) * 0.28;
+          put(i, sx + (horiz ? d : 0), sy + (horiz ? 0 : d), -12.6, 0.9, 0.95, 1.0, 1.15, rand(), 4, P, C, S, Ph, T);
         } else {
-          put(i, sx + (rand() - 0.5) * 0.04, sy + (rand() - 0.5) * 0.04, -12.4, 1.0, 0.98, 0.9, 1.65, rand(), 4, P, C, S, Ph, T);
+          put(i, sx + (rand() - 0.5) * 0.03, sy + (rand() - 0.5) * 0.03, -12.6, 1.0, 0.98, 0.92, 1.55, rand(), 4, P, C, S, Ph, T);
         }
-      } else {
-        // 24 crisp horizontal twilight aurora latitude lines curving gently over the valley
-        const row = Math.floor(rand() * 24);
-        const rf = row / 23;
+      } else if (sp < 0.36) {
         const u = (rand() - 0.5) * 2.0;
+        const band = rand() < 0.5 ? 0 : 1;
         const x = u * 15.0;
-        const baseY = 0.85 + rf * 7.2 + Math.sin(u * 2.2 + rf * 1.4) * 0.42;
-        const horizonGlow = Math.exp(-rf * 2.4);
-        const moonHalo = Math.exp(-((x * x + (baseY - 4.5) * (baseY - 4.5)) / 14.0));
+        const baseY = band === 0 ? 4.45 + Math.sin(u * 2.4) * 1.1 : 6.05 + Math.cos(u * 1.9) * 0.85;
+        // Tighter vertical focus for silky cohesive aurora wisps (much less scatter!)
+        const y = baseY + (rand() - 0.5) * 0.85;
+        const core = Math.exp(-Math.pow((y - baseY) / 0.42, 2.0));
+        const fade = Math.max(0.28, 1 - Math.abs(u) * 0.54) * (0.45 + core * 0.55);
         put(
-          i, x, baseY, -12.0,
-          0.08 + horizonGlow * 0.16 + moonHalo * 0.46,
-          0.26 + horizonGlow * 0.4 + moonHalo * 0.5,
-          0.38 + horizonGlow * 0.36 + moonHalo * 0.42,
-          1.12 + horizonGlow * 0.35 + moonHalo * 0.35, (u + 1) * 0.5, 4, P, C, S, Ph, T,
+          i, x, y, -11.4,
+          (band === 0 ? 0.18 : 0.16) * fade,
+          (band === 0 ? 0.82 : 0.56) * fade,
+          (band === 0 ? 0.78 : 0.86) * fade,
+          1.35 + core * 0.45, rand(), 4, P, C, S, Ph, T,
+        );
+      } else {
+        const x = (rand() - 0.5) * 29.0;
+        const v = rand();
+        const y = -0.2 + v * 9.5;
+        const horizonGlow = Math.exp(-v * 2.3);
+        const moonHalo = Math.exp(-((x * x + (y - 4.45) * (y - 4.45)) / 14.0));
+        put(
+          i, x, y, -12.2,
+          0.09 + horizonGlow * 0.16 + moonHalo * 0.46,
+          0.22 + horizonGlow * 0.42 + moonHalo * 0.48,
+          0.34 + horizonGlow * 0.36 + moonHalo * 0.4,
+          1.22 + rand() * 0.4, rand(), 4, P, C, S, Ph, T,
         );
       }
-    } else if (pick < 0.24) {
-      // Crescent moon (aligned arc bands) + 4 crisp concentric halo rings + 2 aligned pterosaurs
+    } else if (pick < 0.25) {
+      // Crisp natural crescent moon + soft radial glow halo + 2 sharp gliding pterosaurs
       const mp = rand();
-      if (mp < 0.46) {
-        const band = Math.floor(rand() * 9);
-        const frac = band / 8;
+      if (mp < 0.58) {
         const a = Math.PI * 0.52 + rand() * (Math.PI * 0.96);
         const thick = Math.sin(((a - Math.PI * 0.52) / (Math.PI * 0.96)) * Math.PI);
-        const r = 1.48 - frac * thick * 0.46;
-        put(i, Math.cos(a) * r, 4.5 + Math.sin(a) * r, -9.2, 0.98, 0.93, 0.76, 1.18 + (1 - frac) * 0.42, rand(), 4, P, C, S, Ph, T);
-      } else if (mp < 0.78) {
-        const ring = Math.floor(rand() * 4);
-        const r = 1.88 + ring * 0.52;
+        const r = 1.48 - Math.pow(rand(), 0.78) * thick * 0.44;
+        put(i, Math.cos(a) * r, 4.5 + Math.sin(a) * r, -9.2, 0.99, 0.94, 0.78, 1.2 + rand() * 0.42, rand(), 4, P, C, S, Ph, T);
+      } else if (mp < 0.84) {
         const a = rand() * Math.PI * 2;
-        const fade = 1 - ring * 0.22;
-        put(i, Math.cos(a) * r, 4.5 + Math.sin(a) * r, -9.8, 0.56 * fade, 0.78 * fade, 0.68 * fade, 1.05 + fade * 0.3, a / (Math.PI * 2), 4, P, C, S, Ph, T);
+        const r = 1.46 + Math.pow(rand(), 1.55) * 2.4;
+        const fade = Math.max(0.18, 1 - (r - 1.46) / 2.4);
+        put(i, Math.cos(a) * r, 4.5 + Math.sin(a) * r, -9.8, 0.64 * fade, 0.8 * fade, 0.7 * fade, 1.15 + fade * 0.45, rand(), 4, P, C, S, Ph, T);
       } else {
         const bird = rand() < 0.5 ? 0 : 1;
-        const bx = bird === 0 ? -2.4 : 2.95;
+        const bx = bird === 0 ? -2.25 : 2.9;
         const by = bird === 0 ? 5.25 : 4.25;
-        const sc = bird === 0 ? 0.96 : 0.76;
+        const sc = bird === 0 ? 0.96 : 0.74;
         const u = (rand() - 0.5) * 2.0;
-        const rib = rand() < 0.5 ? 0 : 0.055;
-        const wingY = Math.sin(Math.abs(u) * Math.PI * 0.9) * 0.32 - Math.abs(u) * 0.14 - rib;
+        const wingY = Math.sin(Math.abs(u) * Math.PI * 0.9) * 0.32 - Math.abs(u) * 0.14;
         put(
-          i, bx + u * 0.98 * sc, by + wingY * sc, -8.4,
-          0.32 + Math.abs(u) * 0.48, 0.48 + Math.abs(u) * 0.4, 0.52 + Math.abs(u) * 0.28,
-          1.12, rand(), 4, P, C, S, Ph, T,
+          i,
+          bx + u * 0.96 * sc,
+          by + wingY * sc + (rand() - 0.5) * 0.026,
+          -8.4,
+          0.28 + Math.abs(u) * 0.5, 0.4 + Math.abs(u) * 0.44, 0.44 + Math.abs(u) * 0.32,
+          1.12 + rand() * 0.3, rand(), 4, P, C, S, Ph, T,
         );
       }
-    } else if (pick < 0.35) {
-      // 18 aligned woodcut mountain ridge contour curves behind the valley!
-      const lineIdx = Math.floor(rand() * 18);
-      const lf = lineIdx / 17;
+    } else if (pick < 0.355) {
+      // Natural rolling misty mountains with sharper bright crest rim
       const u = (rand() - 0.5) * 2.0;
       const x = u * 15.5;
-      const ridge = 2.8 + Math.pow(Math.abs(u), 0.85) * 3.1 + Math.sin(x * 0.58) * 0.55 + Math.cos(x * 1.32) * 0.24;
-      const y = -1.6 + lf * ridge;
-      const rim = Math.pow(lf, 2.2);
+      const ridge =
+        (rand() < 0.5 ? 2.9 : 1.95) +
+        Math.pow(Math.abs(u), 0.85) * 3.1 +
+        Math.sin(x * 0.58) * 0.55 +
+        Math.cos(x * 1.32) * 0.24;
+      // Concentrate points closer to the crisp ridge silhouette
+      const v = Math.pow(rand(), 0.34);
+      const y = -1.6 + v * ridge;
+      const rim = Math.exp(-Math.pow((1 - v) / 0.1, 2.0));
       put(
         i, x, y, -9.8,
-        0.16 + rim * 0.48,
-        0.38 + rim * 0.52,
-        0.46 + rim * 0.44,
-        1.05 + rim * 0.58, (u + 1) * 0.5, 2, P, C, S, Ph, T,
+        0.16 + rim * 0.48 + v * 0.12,
+        0.42 + rim * 0.56 + v * 0.24,
+        0.5 + rim * 0.48 + v * 0.22,
+        1.14 + rim * 0.58 + rand() * 0.3, rand(), 2, P, C, S, Ph, T,
       );
-    } else if (pick < 0.72) {
-      // ALIGNED ORGANIC TREES: Curved bark-rib lines, clean limb arcs & ordered radial bough-ribs!
+    } else if (pick < 0.725) {
+      // Restored organic curved ancient trees — tighter sharper shell density (zero scatter fuzz!)
       const [tx, tz, h, crownR, lean] = trees[Math.floor(rand() * trees.length)];
       const moonSide = tx < 0 ? 1 : -1;
       const part = rand();
-      if (part < 0.22) {
-        // 6 aligned vertical bark-rib curves up each gently leaning trunk
-        const rib = Math.floor(rand() * 6);
-        const a = (rib / 6) * Math.PI * 2;
+      if (part < 0.23) {
         const t = rand();
         const curve = Math.sin(t * Math.PI * 0.7) * lean;
-        const rad = 0.13 + (1 - t) * 0.17 + Math.exp(-t * 6.5) * 0.26;
+        const flare = Math.exp(-t * 6.5) * 0.26;
+        const rad = 0.13 + (1 - t) * 0.17 + flare;
+        const a = rand() * Math.PI * 2;
         const rim = Math.max(0, Math.cos(a) * moonSide);
         put(
           i, tx + curve + Math.cos(a) * rad, -1.65 + t * h * 0.88, tz + Math.sin(a) * rad,
-          0.28 + rim * 0.52, 0.24 + rim * 0.38, 0.14 + rim * 0.16,
-          1.12, t, 0, P, C, S, Ph, T,
+          0.28 + rim * 0.54, 0.24 + rim * 0.38, 0.14 + rim * 0.16,
+          1.12 + rand() * 0.32, rand(), 0, P, C, S, Ph, T,
         );
-      } else if (part < 0.33) {
-        // Forked asymmetric wooden limbs arching cleanly into the crown lobes
+      } else if (part < 0.35) {
         const branch = Math.floor(rand() * 5);
         const startT = 0.46 + branch * 0.095;
         const dir = (branch % 2 === 0 ? 1 : -1) * moonSide * (branch === 4 ? 0.35 : 1);
@@ -384,80 +397,74 @@ export function sampleLostWorld(count: number): CosmosCloud {
         const bx = tx + Math.sin(startT * Math.PI * 0.7) * lean + dir * u * (crownR * 0.85);
         const by = -1.65 + startT * h + u * (0.45 + (branch % 2) * 0.35) - u * u * 0.28;
         const bz = tz + Math.sin(branch * 2.1) * u * 0.65;
-        put(i, bx, by, bz, 0.44, 0.38, 0.2, 1.12, u, 0, P, C, S, Ph, T);
+        put(i, bx, by, bz, 0.42, 0.36, 0.19, 1.12 + rand() * 0.26, rand(), 0, P, C, S, Ph, T);
       } else {
-        // ORDERED billowing foliage lobes: 14 parallel latitude contour arcs per organic lobe!
+        // Organic billowing foliage lobes with tighter shell distribution (pow 0.18 -> crisp sculptural boughs!)
         const lobe = Math.floor(rand() * 6);
         const angL = lobe * 1.15 + tx * 0.7;
         const offX = (lobe === 5 ? 0 : Math.cos(angL) * crownR * 0.55) + lean * 0.8;
-        const offY = lobe === 5 ? 0.74 : (lobe % 3) * 0.56 - 0.52;
-        const offZ = lobe === 5 ? 0 : Math.sin(angL) * crownR * 0.4;
+        const offY = lobe === 5 ? 0.72 : (lobe % 3) * 0.56 - 0.54;
+        const offZ = lobe === 5 ? 0 : Math.sin(angL) * crownR * 0.42;
         const lobeR = crownR * (lobe === 5 ? 0.66 : 0.46 + (lobe % 2) * 0.13);
-        const ring = Math.floor(rand() * 10);
-        const phi = 0.22 + (ring / 9) * (Math.PI - 0.44);
         const theta = rand() * Math.PI * 2;
+        const phi = Math.acos(2 * rand() - 1);
+        const rad = lobeR * Math.pow(rand(), 0.18);
         const nx = Math.sin(phi) * Math.cos(theta);
-        const ny = Math.cos(phi) * 0.62;
+        const ny = Math.cos(phi) * 0.6;
         const nz = Math.sin(phi) * Math.sin(theta);
-        const moonLit = Math.max(0, nx * moonSide * 0.65 + ny * 0.75 + 0.18);
-        const warmGold = Math.pow(moonLit, 2.0) * 0.76;
+        const moonLit = Math.max(0, nx * moonSide * 0.68 + ny * 0.76 + 0.16);
+        const warmGold = Math.pow(moonLit, 1.95) * 0.8;
         put(
-          i, tx + offX + nx * lobeR, -1.65 + h * 0.72 + offY + ny * lobeR, tz + offZ + nz * lobeR,
-          Math.min(1, 0.12 + moonLit * 0.36 + warmGold * 0.64),
-          Math.min(1, 0.42 + moonLit * 0.54 + warmGold * 0.32),
-          Math.min(1, 0.2 + moonLit * 0.28 + warmGold * 0.1),
-          1.08 + moonLit * 0.52, ring / 9, 0, P, C, S, Ph, T,
+          i, tx + offX + nx * rad, -1.65 + h * 0.72 + offY + ny * rad, tz + offZ + nz * rad,
+          Math.min(1, 0.12 + moonLit * 0.38 + warmGold * 0.66),
+          Math.min(1, 0.42 + moonLit * 0.56 + warmGold * 0.3),
+          Math.min(1, 0.2 + moonLit * 0.3 + warmGold * 0.08),
+          1.12 + moonLit * 0.58 + rand() * 0.24, rand(), 0, P, C, S, Ph, T,
         );
       }
-    } else if (pick < 0.87) {
-      // 26 aligned undulating mossy ground contour rows + concentric contour boulders!
+    } else if (pick < 0.875) {
+      // Dense crisp mossy valley ground & sharply defined river boulders
+      const gx = (rand() - 0.5) * 23.0;
+      const gz = -6.8 + rand() * 14.5;
+      const centerCurve = Math.sin(gz * 0.42) * 0.45;
+      const riverHalf = 1.42 + Math.max(0, gz + 3.8) * 0.21;
+      if (Math.abs(gx - centerCurve) < riverHalf && gz > -4.2) {
+        put(i, 0, -25, 0, 0, 0, 0, 0.01, rand(), 1, P, C, S, Ph, T);
+        continue;
+      }
       const isBoulder = rand() < 0.12;
       if (isBoulder) {
-        const bxList = [-6.2, -4.1, -2.5, 2.6, 4.4, 6.5, -7.8, 7.9];
-        const bzList = [-1.8, -0.4, 1.3, 2.7];
-        const bi = Math.floor(rand() * bxList.length);
-        const bx = bxList[bi];
-        const bz = bzList[bi % bzList.length];
-        const ring = Math.floor(rand() * 7);
-        const phi = 0.16 + (ring / 6) * (Math.PI * 0.52);
+        const bx = (Math.floor(rand() * 10) - 5) * 1.65 + (Math.abs(gx) < 2.5 ? 2.6 : 0);
+        const bz = -2.2 + Math.floor(rand() * 6) * 1.25;
         const a = rand() * Math.PI * 2;
-        const r = 0.42 + Math.sin(a * 3) * 0.05;
-        const top = Math.cos(phi);
+        const phi = Math.acos(2 * rand() - 1);
+        const r = 0.38 + Math.sin(a * 3) * 0.05;
+        const top = Math.max(0, Math.cos(phi));
         put(
-          i, bx + Math.sin(phi) * Math.cos(a) * r * 1.3, groundY(bx, bz) + top * r * 0.76, bz + Math.sin(phi) * Math.sin(a) * r,
-          0.32 + top * 0.42, 0.48 + top * 0.44, 0.38 + top * 0.28,
-          1.12, ring / 6, 1, P, C, S, Ph, T,
+          i, bx + Math.sin(phi) * Math.cos(a) * r * 1.3, groundY(bx, bz) + top * r * 0.72, bz + Math.sin(phi) * Math.sin(a) * r,
+          0.3 + top * 0.4, 0.46 + top * 0.46, 0.36 + top * 0.26,
+          1.14 + rand() * 0.3, rand(), 1, P, C, S, Ph, T,
         );
       } else {
-        const row = Math.floor(rand() * 26);
-        const rf = row / 25;
-        const gz = -5.8 + rf * 13.0;
-        const gx = (rand() - 0.5) * 23.0;
-        const centerCurve = Math.sin(gz * 0.42) * 0.45;
-        const riverHalf = 1.45 + Math.max(0, gz + 3.8) * 0.21;
-        if (Math.abs(gx - centerCurve) < riverHalf && gz > -4.0) {
-          put(i, 0, -25, 0, 0, 0, 0, 0.01, rand(), 1, P, C, S, Ph, T);
-          continue;
-        }
         const gy = groundY(gx, gz);
         const mossWave = 0.5 + 0.5 * Math.sin(gx * 0.9 + gz * 0.7);
         const bankRim = Math.exp(-Math.pow((Math.abs(gx - centerCurve) - riverHalf) / 0.85, 2.0));
         put(
           i, gx, gy, gz,
-          0.16 + mossWave * 0.22 + bankRim * 0.36,
-          0.42 + mossWave * 0.42 + bankRim * 0.38,
-          0.2 + mossWave * 0.18 + bankRim * 0.22,
-          1.08 + bankRim * 0.34, rf, 1, P, C, S, Ph, T,
+          0.16 + mossWave * 0.22 + bankRim * 0.34,
+          0.42 + mossWave * 0.44 + bankRim * 0.38,
+          0.2 + mossWave * 0.2 + bankRim * 0.2,
+          1.12 + rand() * 0.36, rand(), 1, P, C, S, Ph, T,
         );
       }
     } else {
-      // Crisp symmetrical arching fern frond ribs (zero random width scatter!)
+      // Crisp lush fern fronds (natural fan silhouette with tighter blade width!)
       const row = Math.floor(rand() * 6);
       const colIdx = Math.floor(rand() * 13);
       const cx = (colIdx - 6) * 1.65 + (row % 2) * 0.5;
       const cz = -1.6 + row * 1.05;
       const centerCurve = Math.sin(cz * 0.42) * 0.45;
-      if (Math.abs(cx - centerCurve) < 1.45 + Math.max(0, cz + 3.8) * 0.21) {
+      if (Math.abs(cx - centerCurve) < 1.42 + Math.max(0, cz + 3.8) * 0.21) {
         put(i, 0, -25, 0, 0, 0, 0, 0.01, rand(), 1, P, C, S, Ph, T);
         continue;
       }
@@ -465,13 +472,14 @@ export function sampleLostWorld(count: number): CosmosCloud {
       const a = (frond / 7) * Math.PI * 2 + row * 0.42;
       const t = rand();
       const baseY = groundY(cx, cz);
+      const leafW = Math.sin(t * Math.PI) * 0.075 * (rand() - 0.5) * 2.0;
       put(
         i,
-        cx + Math.cos(a) * t * 1.14,
-        baseY + Math.sin(t * Math.PI * 0.86) * (0.74 - row * 0.05),
-        cz + Math.sin(a) * t * 0.92,
-        0.24 + t * 0.52, 0.64 + t * 0.34, 0.3 + t * 0.2,
-        1.14, t, 1, P, C, S, Ph, T,
+        cx + Math.cos(a) * t * 1.14 - Math.sin(a) * leafW,
+        baseY + Math.sin(t * Math.PI * 0.85) * (0.74 - row * 0.05),
+        cz + Math.sin(a) * t * 0.92 + Math.cos(a) * leafW,
+        0.22 + t * 0.52, 0.64 + t * 0.36, 0.3 + t * 0.2,
+        1.14 + rand() * 0.38, rand(), 1, P, C, S, Ph, T,
       );
     }
   }
@@ -479,8 +487,8 @@ export function sampleLostWorld(count: number): CosmosCloud {
 }
 
 /**
- * Tiered aligned canyon cliff contours, twin ordered flowing waterfall ribbons,
- * concentric plunge-pool ripples & aligned river shimmer rows (60K desktop / 24K mobile).
+ * Restored organic canyon cliff gorge, twin turquoise waterfalls, plunge-pool mist
+ * & winding moonlit river — tightened spray & sharper reflective clarity (60K / 24K).
  */
 export function sampleWaterfallAndRiver(count: number): CosmosCloud {
   const rand = createSeededRandom(33003);
@@ -493,69 +501,65 @@ export function sampleWaterfallAndRiver(count: number): CosmosCloud {
   for (let i = 0; i < count; i += 1) {
     const mode = rand();
     if (mode < 0.24) {
-      // 14 crisp horizontal terraced canyon cliff contour strata framing the gorge
       const side = rand() < 0.5 ? -1 : 1;
-      const row = Math.floor(rand() * 14);
-      const rf = row / 13;
       const u = rand();
-      const x = side * (0.95 + u * 3.0);
-      const y = 2.02 - rf * 3.65 + Math.sin(x * 1.35) * 0.14;
+      const x = side * (0.9 + u * 3.0) + (rand() - 0.5) * 0.14;
+      const y = 2.05 - Math.pow(rand(), 0.72) * 3.8 + Math.sin(x * 1.4) * 0.16;
+      const ledge = Math.exp(-Math.pow(((y + 0.2) % 1.1) / 0.16, 2.0));
       put(
-        i, x, y, -4.95 - u * 0.72,
-        0.28 + (1 - rf) * 0.2, 0.48 + (1 - rf) * 0.26, 0.38 + (1 - rf) * 0.18,
-        1.14, rf, 0, P, C, S, Ph, T,
+        i, x, y, -4.95 - u * 0.75 + (rand() - 0.5) * 0.14,
+        0.26 + ledge * 0.36, 0.48 + ledge * 0.38, 0.38 + ledge * 0.28,
+        1.16 + rand() * 0.36, rand(), 0, P, C, S, Ph, T,
       );
-    } else if (mode < 0.52) {
-      // 20 aligned flowing turquoise cascade ribbons stepping cleanly over the rock shelf
-      const ribbon = Math.floor(rand() * 20);
-      const isLeft = ribbon < 12;
-      const idxInStream = isLeft ? ribbon / 11 : (ribbon - 12) / 7;
-      const cx = isLeft ? -0.32 : 0.64;
-      const halfW = isLeft ? 0.54 : 0.34;
-      const drop = rand();
-      const stepOut = drop > 0.45 ? 0.38 : 0.0;
-      const spread = 1.0 + drop * 0.36;
-      const x = cx + (idxInStream - 0.5) * 2.0 * halfW * spread;
+    } else if (mode < 0.54) {
+      const stream = rand() < 0.62 ? 0 : 1;
+      const cx = stream === 0 ? -0.32 : 0.64;
+      const halfW = stream === 0 ? 0.52 : 0.32;
+      const drop = Math.pow(rand(), 0.86);
+      const stepOut = drop > 0.45 ? 0.4 : 0.0;
+      const spread = 1.0 + drop * 0.34;
+      const u = (rand() - 0.5) * 2.0 * (0.45 + 0.55 * Math.sqrt(rand()));
+      const x = cx + u * halfW * spread;
       const y = 1.72 - drop * 3.25;
       const foam =
-        Math.exp(-Math.pow((drop - 0.45) / 0.07, 2.0)) * 0.45 +
-        Math.exp(-Math.pow((drop - 0.96) / 0.09, 2.0)) * 0.62 +
-        Math.exp(-Math.pow(drop / 0.06, 2.0)) * 0.35;
+        Math.exp(-Math.pow((drop - 0.45) / 0.065, 2.0)) * 0.46 +
+        Math.exp(-Math.pow((drop - 0.96) / 0.09, 2.0)) * 0.64 +
+        Math.exp(-Math.pow(drop / 0.06, 2.0)) * 0.36;
       put(
-        i, x, y, -4.65 + drop * 0.54 + stepOut,
-        Math.min(1, 0.38 + foam * 0.6),
-        Math.min(1, 0.76 + foam * 0.24),
+        i, x, y, -4.65 + drop * 0.56 + stepOut + (rand() - 0.5) * 0.05,
+        Math.min(1, 0.34 + foam * 0.64),
+        Math.min(1, 0.74 + foam * 0.26),
         Math.min(1, 0.94 + foam * 0.06),
-        1.04 + foam * 0.55, drop, 1, P, C, S, Ph, T,
+        1.04 + foam * 0.52 + rand() * 0.24, rand(), 1, P, C, S, Ph, T,
       );
-    } else if (mode < 0.66) {
-      // 5 crisp concentric plunge-pool ripple arcs at the base of the cascade
-      const ring = Math.floor(rand() * 5);
-      const r = 0.48 + ring * 0.46;
+    } else if (mode < 0.67) {
       const a = rand() * Math.PI * 2;
-      const fade = 1 - ring * 0.16;
-      put(
-        i, Math.cos(a) * r, -1.56 + Math.sin(a * 2) * 0.03, -3.72 + Math.sin(a) * r * 0.62,
-        0.54 * fade + 0.16, 0.82 * fade + 0.14, 0.94 * fade + 0.06,
-        1.12, ring / 4, 1, P, C, S, Ph, T,
-      );
+      const r = Math.pow(rand(), 0.68);
+      const x = Math.cos(a) * r * 2.25;
+      const y = -1.48 + Math.abs(Math.sin(a)) * r * 0.78;
+      const z = -3.82 + Math.sin(a) * r * 1.02;
+      const fade = 1 - r;
+      put(i, x, y, z, 0.46 + fade * 0.36, 0.78 + fade * 0.2, 0.9 + fade * 0.1, 0.98 + fade * 0.55, rand(), 1, P, C, S, Ph, T);
     } else {
-      // 24 aligned parallel river shimmer rows mirroring the moon
-      const row = Math.floor(rand() * 24);
-      const t = row / 23;
-      const z = -3.6 + t * 10.8;
+      const z = -3.8 + rand() * 11.2;
+      const t = (z + 3.8) / 11.2;
       const centerCurve = Math.sin(z * 0.42) * 0.45;
-      const halfWidth = 1.45 + t * 2.25;
+      const halfWidth = 1.42 + t * 2.25;
       const rawU = (rand() - 0.5) * 2.0;
       const x = centerCurve + rawU * halfWidth;
-      const bankFade = Math.max(0.18, 1.0 - Math.pow(Math.abs(rawU), 2.1));
-      const moonReflect = Math.exp(-Math.pow((x - centerCurve) / (0.62 + t * 0.3), 2.0)) * 0.9;
+      const bankFade = Math.max(0.0, 1.0 - Math.pow(Math.abs(rawU), 2.4));
+      if (bankFade < 0.08) {
+        put(i, 0, -25, 0, 0, 0, 0, 0.01, rand(), 2, P, C, S, Ph, T);
+        continue;
+      }
+      const moonReflect = Math.exp(-Math.pow((x - centerCurve) / (0.62 + t * 0.32), 2.0)) * 0.9;
+      const ripple = 0.85 + 0.15 * Math.sin(z * 9.5 + x * 1.5);
       put(
         i, x, -1.6 + Math.sin(z * 0.45) * 0.025, z,
-        (0.2 + moonReflect * 0.8) * bankFade,
-        (0.54 + moonReflect * 0.42) * bankFade,
-        (0.76 + moonReflect * 0.24) * bankFade,
-        1.04 + moonReflect * 0.36, t, 2, P, C, S, Ph, T,
+        (0.16 + moonReflect * 0.82) * bankFade * ripple,
+        (0.48 + moonReflect * 0.48) * bankFade * ripple,
+        (0.7 + moonReflect * 0.28) * bankFade * ripple,
+        0.96 + bankFade * 0.42 + moonReflect * 0.3, rand(), 2, P, C, S, Ph, T,
       );
     }
   }
