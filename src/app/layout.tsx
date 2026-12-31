@@ -27,11 +27,11 @@ const ibmPlexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "ENTROPY — The Lost Age",
   description:
-    "An interactive 3D prehistoric storybook. Everything that exists is temporary. Even giants disappear. But something always remains.",
+    "A million-point interactive prehistoric universe unfolding from a monumental particle book.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#090b08",
+  themeColor: "#030204",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,

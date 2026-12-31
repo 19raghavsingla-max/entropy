@@ -1,26 +1,35 @@
-/* ENTROPY — The Lost Age Design Tokens */
+/* ENTROPY — The Million-Point Prehistoric Universe Design Tokens */
+/* Completely independent of Prototype 01 (zero chrome/silver/graphite tokens). */
 
 :root {
-  /* Prehistoric Earth & Parchment Palette */
-  --earth-abyss: #090b08;
-  --earth-forest: #11160f;
-  --earth-moss: #263421;
-  --leather-dark: #1d140e;
-  --parchment-cream: #dfd2b5;
-  --parchment-aged: #c4b08a;
-  --bone-ivory: #ece3cf;
+  /* Cosmic & Chapter-Native Palette */
+  --void-cosmic: #030204;
+  --void-forest: #040d09;
+  --void-ochre: #0e0703;
+  --void-crimson: #0c0303;
+  --void-volcanic: #21071a;
+  --void-fossil: #0c0e10;
 
-  /* Atmospheric Highlights */
-  --amber-glow: #e0a452;
-  --amber-bright: #f2c478;
-  --ember-dusk: #c85c30;
-  --ink-muted: #a3a693; /* >= 6.5:1 contrast on #090b08 */
+  --gold-antique: #e4b45e;
+  --gold-flare: #ffd875;
+  --emerald-canopy: #3ad184;
+  --cyan-mist: #6fe0f0;
+  --ochre-bronze: #e09446;
+  --crimson-ember: #e64b2e;
+  --amber-electric: #ffbe4f;
+  --violet-volcanic: #b64ad4;
+  --magenta-rim: #d9529e;
+  --bone-ivory: #f3ead8;
+  --ink-soft: #d9cfb8;
 
-  /* Hairlines & Overlays */
-  --rule-hairline: rgba(236, 227, 207, 0.14);
-  --rule-strong: rgba(224, 164, 82, 0.42);
-  --surface-control: rgba(13, 15, 11, 0.72);
-  --surface-drawer: rgba(10, 11, 8, 0.96);
+  /* Compatibility aliases consumed by minimal shared components */
+  --earth-abyss: var(--void-cosmic);
+  --parchment-cream: var(--ink-soft);
+  --parchment-aged: #cdb68a;
+  --amber-glow: var(--gold-antique);
+  --amber-bright: var(--gold-flare);
+  --rule-hairline: rgba(243, 234, 216, 0.16);
+  --rule-strong: rgba(228, 180, 94, 0.5);
 
   /* Typography */
   --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
@@ -28,7 +37,7 @@
   --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
 
   /* Motion Curves */
-  --ease-architectural: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-press: cubic-bezier(0.23, 1, 0.32, 1);
 
   /* Safe-area spacing */
@@ -40,5 +49,4 @@
   --z-scrim: 10;
   --z-content: 20;
   --z-header: 40;
-  --z-drawer: 60;
 }

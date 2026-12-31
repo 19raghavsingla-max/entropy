@@ -24,7 +24,7 @@ const DynamicUniverseCanvas = dynamic(
 );
 
 const ANATOMY_OPTIONS: ReadonlyArray<{ id: AnatomyRegion; label: string; note: string }> = [
-  { id: "all", label: "Full Form", note: "54,000 rim-lit volumetric particles." },
+  { id: "all", label: "Full Form", note: "220,000 rim-lit volumetric particles." },
   { id: "skull", label: "Skull & Jaws", note: "50–60 serrated teeth and binocular orbits." },
   { id: "torso", label: "Spine & Ribcage", note: "Deep barrel chest balancing a ~12 m predator." },
   { id: "limbs", label: "Limbs & Tail", note: "Rigid tail counterbalancing heavy hind limbs." },
@@ -214,7 +214,7 @@ export function EntropyParticleExperience() {
             </div>
 
             <div className="flex flex-col items-center gap-3 pb-2">
-              <p className="font-mono text-[10px] tracking-[0.34em] text-[#e8d7b0]/70 uppercase">
+              <p className="rounded-full bg-black/55 px-4 py-1 font-mono text-[10px] tracking-[0.34em] text-[#f2e2bc]/90 [text-shadow:0_1px_10px_rgba(0,0,0,0.95)] uppercase">
                 Scroll to Begin
               </p>
               <div className="h-8 w-px bg-gradient-to-b from-[#e0ad58]/70 to-transparent" aria-hidden="true" />

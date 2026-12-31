@@ -29,21 +29,37 @@ interface CameraStop {
   look: THREE.Vector3;
 }
 
+interface EntropyTelemetry {
+  pooledPoints: number;
+  renderedPoints: number;
+  drawCalls: number;
+  fps: number;
+  tier: string;
+  chapter: number;
+  progress: number;
+}
+
+declare global {
+  interface Window {
+    __ENTROPY_TELEMETRY__?: EntropyTelemetry;
+  }
+}
+
 const STOPS: ReadonlyArray<CameraStop> = [
-  // 00: Monumental particle book emerging from darkness (title floats cleanly in dark sky above!)
-  { p: 0.0, pos: new THREE.Vector3(0.0, 2.35, 11.8), look: new THREE.Vector3(0.0, 1.1, 0.0) },
-  // 01: Full-frame Ancient World forest, waterfall, river, moon & pterosaurs above open book
-  { p: 0.19, pos: new THREE.Vector3(0.0, 1.5, 11.6), look: new THREE.Vector3(0.0, 1.05, -0.8) },
-  // 02: Elevated bronze/ochre particle terrain & giant footprints filling lower 70%
-  { p: 0.33, pos: new THREE.Vector3(0.55, 4.4, 7.6), look: new THREE.Vector3(-0.25, -0.55, -0.25) },
-  // 03: Iconic full side-profile Particle King roaring above book, river, trees & moon!
-  { p: 0.48, pos: new THREE.Vector3(12.2, 2.0, -0.6), look: new THREE.Vector3(0.0, 0.5, -0.1) },
-  // 04: Dramatic close-up Inside the Predator (amber/ivory/violet rim-lit T-Rex!)
-  { p: 0.63, pos: new THREE.Vector3(9.6, 2.05, 1.85), look: new THREE.Vector3(0.3, 1.35, 2.05) },
-  // 05: Apocalyptic Last Light — blazing diagonal meteor over dissolving ecosystem
+  // 00: Monumental curved particle book filling lower-middle frame; title floats in dark sky above
+  { p: 0.0, pos: new THREE.Vector3(0.0, 2.25, 11.4), look: new THREE.Vector3(0.0, 0.95, 0.0) },
+  // 01: Full-frame emerald/cyan forest, waterfall, river, mountains, moon & pterosaurs above book
+  { p: 0.19, pos: new THREE.Vector3(0.0, 1.45, 11.4), look: new THREE.Vector3(0.0, 1.0, -0.8) },
+  // 02: Bronze/ochre undulating terrain & 3 giant footprints filling lower 70%
+  { p: 0.33, pos: new THREE.Vector3(0.55, 4.3, 7.6), look: new THREE.Vector3(-0.25, -0.55, -0.25) },
+  // 03: Iconic side-profile 220K rim-lit particle T-Rex roaring above river, trees & moon
+  { p: 0.48, pos: new THREE.Vector3(12.2, 1.95, -0.6), look: new THREE.Vector3(0.0, 0.5, -0.1) },
+  // 04: Close-up amber/ivory/violet-rimmed anatomical layers
+  { p: 0.63, pos: new THREE.Vector3(9.8, 2.05, 1.85), look: new THREE.Vector3(0.3, 1.35, 2.05) },
+  // 05: Volcanic burgundy-violet storm sky + jagged blazing diagonal meteor
   { p: 0.76, pos: new THREE.Vector3(-0.8, 1.8, 12.2), look: new THREE.Vector3(0.4, 1.25, -1.8) },
-  // 06: Quiet bone-white & pale-gold particle fossil skeleton resting across book
-  { p: 0.87, pos: new THREE.Vector3(0.0, 2.0, 8.8), look: new THREE.Vector3(0.0, -0.15, 0.0) },
+  // 06: Bone-white/pale-gold fossil skeleton (real GLB skull + 11 ribs + ammonites)
+  { p: 0.87, pos: new THREE.Vector3(0.0, 1.95, 8.8), look: new THREE.Vector3(0.0, -0.15, 0.0) },
   // 07: Upright curved golden final particle review page flanked by ferns & golden T-Rex
   { p: 0.98, pos: new THREE.Vector3(0.0, 0.35, 9.2), look: new THREE.Vector3(0.0, 0.25, 0.0) },
 ];
@@ -67,27 +83,67 @@ export function ParticleUniverseScene({
   reviewAnchorRef,
   onFootstepThump,
 }: ParticleUniverseSceneProps) {
-  const { camera, size } = useThree();
+  const { camera, gl, size } = useThree();
   const bgRef = useRef<THREE.Color>(null);
   const fogRef = useRef<THREE.Fog>(null);
   const matsRef = useRef<Record<string, THREE.ShaderMaterial> | null>(null);
+  const ptsRef = useRef<{
+    book: THREE.Object3D | null;
+    world: THREE.Object3D | null;
+    water: THREE.Object3D | null;
+    tracks: THREE.Object3D | null;
+    trex: THREE.Object3D | null;
+    meteor: THREE.Object3D | null;
+    fossil: THREE.Object3D | null;
+    review: THREE.Object3D | null;
+  }>({
+    book: null,
+    world: null,
+    water: null,
+    tracks: null,
+    trex: null,
+    meteor: null,
+    fossil: null,
+    review: null,
+  });
+  const fpsRef = useRef({ frames: 0, acc: 0, value: 60 });
 
   const [trexGeo, setTrexGeo] = useState<THREE.BufferGeometry | null>(null);
+  const [fossilGlbGeo, setFossilGlbGeo] = useState<THREE.BufferGeometry | null>(null);
   const [reviewRexGeo, setReviewRexGeo] = useState<THREE.BufferGeometry | null>(null);
 
-  // Adaptive density budget (~248K pooled desktop / ~132K mobile; zero solid meshes!)
+  // Million-point GPU pool: 1,040,000 desktop / 420,000 mobile (~37 MB VRAM desktop, zero solid meshes!)
   const layers = useMemo(() => {
     const mobile = typeof window !== "undefined" && window.innerWidth < 768;
+    const bookCount = mobile ? 72000 : 180000;
+    const worldCount = mobile ? 88000 : 220000;
+    const waterCount = mobile ? 24000 : 60000;
+    const tracksCount = mobile ? 48000 : 120000;
+    const trexCount = mobile ? 88000 : 220000;
+    const meteorCount = mobile ? 40000 : 100000;
+    const fossilCount = mobile ? 36000 : 80000;
+    const reviewCount = mobile ? 24000 : 60000;
     return {
-      book: sampleParticleBook(mobile ? 22000 : 42000),
-      world: sampleAncientWorld(mobile ? 24000 : 48000),
-      water: sampleWaterfallAndRiver(mobile ? 8000 : 14000),
-      tracks: sampleFootprintTerrain(mobile ? 13000 : 24000),
-      meteor: sampleExtinctionMeteor(mobile ? 11000 : 20000),
-      fossil: sampleFossilSkeleton(mobile ? 12000 : 20000),
-      reviewFallback: sampleReviewPageSculpture(null, mobile ? 14000 : 26000),
-      trexTargetCount: mobile ? 28000 : 54000,
-      reviewTargetCount: mobile ? 14000 : 26000,
+      mobile,
+      pooledTotal:
+        bookCount +
+        worldCount +
+        waterCount +
+        tracksCount +
+        trexCount +
+        meteorCount +
+        fossilCount +
+        reviewCount,
+      book: sampleParticleBook(bookCount),
+      world: sampleAncientWorld(worldCount),
+      water: sampleWaterfallAndRiver(waterCount),
+      tracks: sampleFootprintTerrain(tracksCount),
+      meteor: sampleExtinctionMeteor(meteorCount),
+      fossilFallback: sampleFossilSkeleton(null, fossilCount),
+      reviewFallback: sampleReviewPageSculpture(null, reviewCount),
+      trexTargetCount: trexCount,
+      fossilTargetCount: fossilCount,
+      reviewTargetCount: reviewCount,
     };
   }, []);
 
@@ -96,71 +152,72 @@ export function ParticleUniverseScene({
       book: createStippleMaterial({
         isBook: true,
         blending: THREE.AdditiveBlending,
-        baseOpacity: 0.92,
-        minPointSize: 1.35,
-        maxPointSize: 4.5,
-        sizeScale: 15.0,
-        glow: 0.48,
+        baseOpacity: 0.78,
+        minPointSize: 1.05,
+        maxPointSize: 3.6,
+        sizeScale: 11.8,
+        glow: 0.36,
       }),
       world: createStippleMaterial({
+        isWorld: true,
         blending: THREE.NormalBlending,
         baseOpacity: 0.94,
-        minPointSize: 1.35,
-        maxPointSize: 4.1,
-        sizeScale: 14.0,
-        glow: 0.25,
+        minPointSize: 1.05,
+        maxPointSize: 3.4,
+        sizeScale: 11.5,
+        glow: 0.2,
       }),
       water: createStippleMaterial({
         isWaterfall: true,
         blending: THREE.AdditiveBlending,
-        baseOpacity: 0.85,
-        minPointSize: 1.3,
-        maxPointSize: 4.2,
-        sizeScale: 14.0,
-        glow: 0.55,
+        baseOpacity: 0.72,
+        minPointSize: 1.05,
+        maxPointSize: 3.5,
+        sizeScale: 11.8,
+        glow: 0.44,
       }),
       tracks: createStippleMaterial({
         blending: THREE.NormalBlending,
         baseOpacity: 0.95,
-        minPointSize: 1.4,
-        maxPointSize: 4.4,
-        sizeScale: 14.5,
-        glow: 0.28,
+        minPointSize: 1.1,
+        maxPointSize: 3.6,
+        sizeScale: 12.0,
+        glow: 0.24,
       }),
       trex: createStippleMaterial({
         isCreature: true,
         blending: THREE.NormalBlending,
         baseOpacity: 0.98,
-        minPointSize: 1.45,
-        maxPointSize: 3.9,
-        sizeScale: 14.2,
-        glow: 0.34,
+        minPointSize: 1.05,
+        maxPointSize: 3.2,
+        sizeScale: 11.4,
+        glow: 0.26,
       }),
       meteor: createStippleMaterial({
         isMeteor: true,
         blending: THREE.AdditiveBlending,
-        baseOpacity: 0.94,
-        minPointSize: 1.4,
-        maxPointSize: 4.8,
-        sizeScale: 15.5,
-        glow: 0.58,
+        baseOpacity: 0.76,
+        minPointSize: 1.1,
+        maxPointSize: 4.0,
+        sizeScale: 12.6,
+        glow: 0.46,
       }),
       fossil: createStippleMaterial({
         blending: THREE.NormalBlending,
         baseOpacity: 0.95,
-        minPointSize: 1.35,
-        maxPointSize: 4.1,
-        sizeScale: 14.0,
-        glow: 0.28,
+        minPointSize: 1.05,
+        maxPointSize: 3.4,
+        sizeScale: 11.6,
+        glow: 0.22,
       }),
       review: createStippleMaterial({
         isReview: true,
         blending: THREE.AdditiveBlending,
-        baseOpacity: 0.92,
-        minPointSize: 1.35,
-        maxPointSize: 4.2,
-        sizeScale: 14.5,
-        glow: 0.45,
+        baseOpacity: 0.82,
+        minPointSize: 1.05,
+        maxPointSize: 3.6,
+        sizeScale: 11.8,
+        glow: 0.36,
       }),
     }),
     [],
@@ -175,8 +232,10 @@ export function ParticleUniverseScene({
       (gltf) => {
         if (!disposed) {
           const rexCloud = sampleTRexCreature(gltf.scene, layers.trexTargetCount);
+          const fosCloud = sampleFossilSkeleton(gltf.scene, layers.fossilTargetCount);
           const revCloud = sampleReviewPageSculpture(gltf.scene, layers.reviewTargetCount);
           setTrexGeo(rexCloud.geometry);
+          setFossilGlbGeo(fosCloud.geometry);
           setReviewRexGeo(revCloud.geometry);
         }
         gltf.scene.traverse((child) => {
@@ -192,7 +251,7 @@ export function ParticleUniverseScene({
     return () => {
       disposed = true;
     };
-  }, [layers.trexTargetCount, layers.reviewTargetCount]);
+  }, [layers.trexTargetCount, layers.fossilTargetCount, layers.reviewTargetCount]);
 
   useEffect(() => {
     matsRef.current = mats;
@@ -203,7 +262,7 @@ export function ParticleUniverseScene({
       layers.water.geometry.dispose();
       layers.tracks.geometry.dispose();
       layers.meteor.geometry.dispose();
-      layers.fossil.geometry.dispose();
+      layers.fossilFallback.geometry.dispose();
       layers.reviewFallback.geometry.dispose();
       Object.values(mats).forEach((m) => m.dispose());
     };
@@ -217,6 +276,12 @@ export function ParticleUniverseScene({
 
   useEffect(() => {
     return () => {
+      fossilGlbGeo?.dispose();
+    };
+  }, [fossilGlbGeo]);
+
+  useEffect(() => {
+    return () => {
       reviewRexGeo?.dispose();
     };
   }, [reviewRexGeo]);
@@ -226,22 +291,21 @@ export function ParticleUniverseScene({
     look: new THREE.Vector3(),
     anatPos: new THREE.Vector3(),
     anatLook: new THREE.Vector3(),
-    curAnatPos: new THREE.Vector3(9.6, 2.05, 1.85),
+    curAnatPos: new THREE.Vector3(9.8, 2.05, 1.85),
     curAnatLook: new THREE.Vector3(0.3, 1.35, 2.05),
     offset: new THREE.Vector3(),
     projA: new THREE.Vector3(),
     projB: new THREE.Vector3(),
-    c0: new THREE.Color("#030202"),
-    c1: new THREE.Color("#030906"),
-    c2: new THREE.Color("#0d0703"),
-    c3: new THREE.Color("#0b0303"),
-    c4: new THREE.Color("#0e0610"),
-    c5: new THREE.Color("#2a0b1d"),
-    c6: new THREE.Color("#0e1012"),
-    c7: new THREE.Color("#070502"),
+    c0: new THREE.Color("#030204"),
+    c1: new THREE.Color("#040d09"),
+    c2: new THREE.Color("#0e0703"),
+    c3: new THREE.Color("#0c0303"),
+    c4: new THREE.Color("#100614"),
+    c5: new THREE.Color("#2b0b1f"),
+    c6: new THREE.Color("#0c0e10"),
+    c7: new THREE.Color("#060402"),
     tintCrimson: new THREE.Color("#c84224"),
-    tintViolet: new THREE.Color("#8a2b6e"),
-    tintGold: new THREE.Color("#d9a44a"),
+    tintViolet: new THREE.Color("#9e2c7c"),
   });
 
   useFrame((_, rawDelta) => {
@@ -249,6 +313,16 @@ export function ParticleUniverseScene({
     const state = stateRef.current;
     const calm = state.reducedMotion || state.motionPaused;
     const calmVal = calm ? 1 : 0;
+
+    // Live FPS telemetry sampling
+    const fpsState = fpsRef.current;
+    fpsState.frames += 1;
+    fpsState.acc += rawDelta;
+    if (fpsState.acc >= 0.4) {
+      fpsState.value = Math.round(fpsState.frames / fpsState.acc);
+      fpsState.frames = 0;
+      fpsState.acc = 0;
+    }
 
     if (!calm) state.elapsedTime += dt;
 
@@ -310,7 +384,6 @@ export function ParticleUniverseScene({
       s.look.lerp(s.curAnatLook, anatMix);
     }
 
-    // Aspect-aware pullback so full side profiles & book wings stay framed in any viewport ratio
     const aspect = size.height > 0 ? size.width / size.height : 1.6;
     if (aspect < 1.38) {
       const fit = Math.min(1.85, 1.38 / Math.max(aspect, 0.62));
@@ -320,7 +393,7 @@ export function ParticleUniverseScene({
     }
 
     const shake = calm ? 0 : state.thumpPulse * Math.sin(t * 36) * 0.06;
-    const parallax = calm ? 0 : p > 0.9 ? 0.08 : 0.36;
+    const parallax = calm ? 0 : p > 0.9 ? 0.08 : 0.34;
 
     camera.position.set(
       s.pos.x + px * parallax + state.lookCurrentX * 1.4,
@@ -329,7 +402,6 @@ export function ParticleUniverseScene({
     );
     camera.lookAt(s.look.x + state.lookCurrentX * 0.38, s.look.y - state.lookCurrentY * 0.22, s.look.z);
 
-    // Chapter sky color & fog
     if (bgRef.current) {
       bgRef.current
         .copy(s.c0)
@@ -345,54 +417,52 @@ export function ParticleUniverseScene({
       fogRef.current.color.copy(bgRef.current);
     }
 
-    // ---- Coordinated GPU Uniform Updates (zero CPU particle loops!) ----
     const M = matsRef.current;
     if (!M) return;
 
-    // 1) Persistent Particle Book cradle (monumental hero at CH.00 -> subtle base under CH.01–07)
+    // 1) Persistent Particle Book cradle (monumental arched hero CH.00 -> sculpted base CH.01–07)
     const bookOpen = smoothstep(0.04, 0.17, p);
     const bookDrop = smoothstep(0.05, 0.18, p) * 1.45 + smoothstep(0.9, 0.97, p) * 0.85;
     const bookOpacity =
-      p < 0.12
-        ? 0.98
-        : p > 0.54 && p < 0.7
-          ? 0.24
-          : p > 0.9
-            ? 0.5
-            : 0.52;
+      p < 0.12 ? 0.88 : p > 0.54 && p < 0.7 ? 0.18 : p > 0.9 ? 0.46 : 0.44;
     setMatUniforms(M.book, t, calmVal, px, py, bookOpacity);
     M.book.uniforms.uBookOpen.value = bookOpen;
     M.book.uniforms.uBookDrop.value = bookDrop;
+    M.book.uniforms.uTransMode.value = 0.0;
     M.book.uniforms.uTint.value.copy(s.tintCrimson);
     M.book.uniforms.uTintMix.value =
       smoothstep(0.38, 0.48, p) * (1 - smoothstep(0.68, 0.78, p)) * 0.42;
 
-    // 2) Prehistoric Forest World (dominant CH.01, atmospheric framing CH.03, dissolving CH.05!)
-    const wIn = smoothstep(0.09, 0.18, p);
+    // 2) Full-frame Prehistoric World (CH.01 eruption, CH.03 framing, CH.05 volcanic storm!)
+    const wIn = smoothstep(0.08, 0.18, p);
     const wOutTracks = 1 - smoothstep(0.24, 0.31, p);
-    const wKingFrame = smoothstep(0.38, 0.46, p) * (1 - smoothstep(0.54, 0.6, p)) * 0.68;
-    const wExtinct = smoothstep(0.69, 0.76, p) * (1 - smoothstep(0.8, 0.85, p)) * 0.78;
+    const wKingFrame = smoothstep(0.38, 0.46, p) * (1 - smoothstep(0.54, 0.6, p)) * 0.72;
+    const wExtinct = smoothstep(0.69, 0.76, p) * (1 - smoothstep(0.8, 0.85, p)) * 0.8;
     const wFadeFinal = 1 - smoothstep(0.8, 0.85, p);
     const worldOp = wIn * Math.max(wOutTracks, wKingFrame, wExtinct) * wFadeFinal;
-    setMatUniforms(M.world, t, calmVal, px, py, Math.min(1.0, worldOp * 1.15));
-    M.world.uniforms.uDisperse.value = smoothstep(0.73, 0.83, p) * 0.85;
+    setMatUniforms(M.world, t, calmVal, px, py, Math.min(1.0, worldOp * 1.05));
+    M.world.uniforms.uTransMode.value = p > 0.65 ? 3.0 : 1.0; // directional storm vs gravity curl
+    M.world.uniforms.uDisperse.value =
+      p > 0.65
+        ? smoothstep(0.73, 0.83, p) * 0.88
+        : smoothstep(0.23, 0.31, p) * 0.72 * (1 - smoothstep(0.35, 0.4, p));
     M.world.uniforms.uTint.value.copy(wExtinct > 0.2 ? s.tintViolet : s.tintCrimson);
     M.world.uniforms.uTintMix.value =
-      wKingFrame * 0.38 + smoothstep(0.68, 0.77, p) * 0.68;
+      wKingFrame * 0.36 + smoothstep(0.68, 0.77, p) * 0.68;
 
-    // 3) Waterfall & Reflective River (CH.01 & subtle glint beneath T-Rex in CH.03)
+    // 3) Waterfall & Reflective River
     const waterOp =
-      smoothstep(0.11, 0.2, p) *
-      (1 - smoothstep(0.26, 0.32, p)) +
-      smoothstep(0.4, 0.48, p) * (1 - smoothstep(0.56, 0.62, p)) * 0.45;
-    setMatUniforms(M.water, t, calmVal, px, py, Math.min(0.9, waterOp * 0.92));
+      smoothstep(0.1, 0.2, p) * (1 - smoothstep(0.26, 0.32, p)) +
+      smoothstep(0.4, 0.48, p) * (1 - smoothstep(0.56, 0.62, p)) * 0.55;
+    setMatUniforms(M.water, t, calmVal, px, py, Math.min(0.88, waterOp * 0.82));
 
-    // 4) Bronze/Ochre Footprint Terrain (CH.02)
+    // 4) Footprint Terrain (CH.02 — central attractor vortex into CH.03!)
     const trackOp = smoothstep(0.24, 0.32, p) * (1 - smoothstep(0.39, 0.45, p));
-    setMatUniforms(M.tracks, t, calmVal, px, py, trackOp * 0.98);
-    M.tracks.uniforms.uDisperse.value = smoothstep(0.39, 0.46, p) * 0.5;
+    setMatUniforms(M.tracks, t, calmVal, px, py, trackOp * 0.96);
+    M.tracks.uniforms.uTransMode.value = 2.0; // vortex swirl inward
+    M.tracks.uniforms.uDisperse.value = smoothstep(0.38, 0.46, p) * 0.82;
 
-    // 5) Rim-lit Particle T-Rex (CH.03 eyes first -> body, CH.04 anatomy dissection, dissolves CH.05)
+    // 5) 220K Rim-lit Particle T-Rex (CH.03 eyes first -> body, CH.04 anatomy, CH.05 wind shear!)
     const rexOp = smoothstep(0.36, 0.42, p) * (1 - smoothstep(0.71, 0.79, p));
     const eyeRev = smoothstep(0.36, 0.42, p);
     const bodyRev = smoothstep(0.4, 0.48, p);
@@ -405,30 +475,44 @@ export function ParticleUniverseScene({
             ? 3
             : 0;
     setMatUniforms(M.trex, t, calmVal, px, py, rexOp * 1.0);
+    M.trex.uniforms.uTransMode.value = 3.0; // directional volcanic storm shear
     M.trex.uniforms.uRoar.value = state.roarPulse;
     M.trex.uniforms.uEyeReveal.value = eyeRev;
     M.trex.uniforms.uBodyReveal.value = bodyRev;
     M.trex.uniforms.uAnatomyMix.value = anatMix;
     M.trex.uniforms.uAnatomyMode.value = anatNum;
-    M.trex.uniforms.uDisperse.value = smoothstep(0.69, 0.8, p) * 0.9;
+    M.trex.uniforms.uDisperse.value = smoothstep(0.69, 0.8, p) * 0.92;
 
-    // 6) Extinction Meteor (CH.05 — fades cleanly before CH.06 fossils)
+    // 6) Jagged Extinction Meteor (CH.05 — mineral cooling settle into CH.06)
     const meteorOp = smoothstep(0.68, 0.75, p) * (1 - smoothstep(0.79, 0.84, p));
-    setMatUniforms(M.meteor, t, calmVal, px, py, meteorOp * 0.96);
+    setMatUniforms(M.meteor, t, calmVal, px, py, meteorOp * 0.82);
+    M.meteor.uniforms.uTransMode.value = 4.0;
+    M.meteor.uniforms.uDisperse.value = smoothstep(0.79, 0.85, p) * 0.75;
 
-    // 7) Bone-White Fossil Skeleton (CH.06)
+    // 7) Fossil Skeleton (CH.06 — lifts cleanly into CH.07 review page weave!)
     const fossilOp = smoothstep(0.81, 0.87, p) * (1 - smoothstep(0.91, 0.95, p));
     setMatUniforms(M.fossil, t, calmVal, px, py, fossilOp * 0.98);
-    M.fossil.uniforms.uDisperse.value = smoothstep(0.91, 0.96, p) * 0.5;
+    M.fossil.uniforms.uTransMode.value = 4.0;
+    M.fossil.uniforms.uDisperse.value = smoothstep(0.91, 0.96, p) * 0.65;
 
-    // 8) Final Upright Particle Review Page + 5 Interactive Particle Stars (CH.07)
+    // 8) Final Upright Particle Review Page + 5 Interactive 3D Particle Stars (CH.07)
     const reviewOp = smoothstep(0.9, 0.96, p);
-    setMatUniforms(M.review, t, calmVal, px, py, reviewOp * 0.94);
+    setMatUniforms(M.review, t, calmVal, px, py, reviewOp * 0.84);
     M.review.uniforms.uStarBurst.value = state.starBurstPulse;
     M.review.uniforms.uSelectedRating.value = state.selectedRating;
     M.review.uniforms.uHoveredRating.value = state.hoveredRating;
 
-    // Anchor the transparent accessible DOM review inputs RIGHT INSIDE the particle page leaf!
+    // Gate inactive <points> so GPU only vertex-shades the active chapter's points!
+    const P = ptsRef.current;
+    if (P.book) P.book.visible = bookOpacity > 0.005;
+    if (P.world) P.world.visible = worldOp > 0.005;
+    if (P.water) P.water.visible = waterOp > 0.005;
+    if (P.tracks) P.tracks.visible = trackOp > 0.005;
+    if (P.trex) P.trex.visible = rexOp > 0.005;
+    if (P.meteor) P.meteor.visible = meteorOp > 0.005;
+    if (P.fossil) P.fossil.visible = fossilOp > 0.005;
+    if (P.review) P.review.visible = reviewOp > 0.005;
+
     if (reviewAnchorRef?.current && reviewOp > 0.02) {
       s.projA.set(-2.4, 1.45, 0.24).project(camera);
       s.projB.set(2.4, -1.25, 0.24).project(camera);
@@ -447,26 +531,80 @@ export function ParticleUniverseScene({
       el.style.minHeight = `${Math.min(h, size.height * 0.62).toFixed(1)}px`;
       el.style.opacity = `${smoothstep(0.92, 0.97, p).toFixed(3)}`;
     }
+
+    // Export real hardware-measured telemetry for browser verification!
+    if (typeof window !== "undefined") {
+      window.__ENTROPY_TELEMETRY__ = {
+        pooledPoints: layers.pooledTotal,
+        renderedPoints: gl.info.render.points,
+        drawCalls: gl.info.render.calls,
+        fps: fpsState.value,
+        tier: layers.mobile ? "mobile-420k" : "desktop-1.04M",
+        chapter: state.activeChapter,
+        progress: Number(p.toFixed(3)),
+      };
+    }
   });
 
+  const activeFossilGeo = fossilGlbGeo ?? layers.fossilFallback.geometry;
   const activeReviewGeo = reviewRexGeo ?? layers.reviewFallback.geometry;
 
   return (
     <>
-      <color ref={bgRef} attach="background" args={["#030202"]} />
-      <fog ref={fogRef} attach="fog" args={["#030202", 14, 38]} />
+      <color ref={bgRef} attach="background" args={["#030204"]} />
+      <fog ref={fogRef} attach="fog" args={["#030204", 16, 42]} />
 
-      {/* 100% pure particle layers — ZERO solid meshes! */}
-      <points geometry={layers.book.geometry} material={mats.book} frustumCulled={false} />
-      <points geometry={layers.world.geometry} material={mats.world} frustumCulled={false} />
-      <points geometry={layers.water.geometry} material={mats.water} frustumCulled={false} />
-      <points geometry={layers.tracks.geometry} material={mats.tracks} frustumCulled={false} />
+      {/* 100% pure GPU particle universe — ZERO solid meshes! */}
+      <points
+        ref={(el) => { ptsRef.current.book = el; }}
+        geometry={layers.book.geometry}
+        material={mats.book}
+        frustumCulled={false}
+      />
+      <points
+        ref={(el) => { ptsRef.current.world = el; }}
+        geometry={layers.world.geometry}
+        material={mats.world}
+        frustumCulled={false}
+      />
+      <points
+        ref={(el) => { ptsRef.current.water = el; }}
+        geometry={layers.water.geometry}
+        material={mats.water}
+        frustumCulled={false}
+      />
+      <points
+        ref={(el) => { ptsRef.current.tracks = el; }}
+        geometry={layers.tracks.geometry}
+        material={mats.tracks}
+        frustumCulled={false}
+      />
       {trexGeo ? (
-        <points geometry={trexGeo} material={mats.trex} frustumCulled={false} />
+        <points
+          ref={(el) => { ptsRef.current.trex = el; }}
+          geometry={trexGeo}
+          material={mats.trex}
+          frustumCulled={false}
+        />
       ) : null}
-      <points geometry={layers.meteor.geometry} material={mats.meteor} frustumCulled={false} />
-      <points geometry={layers.fossil.geometry} material={mats.fossil} frustumCulled={false} />
-      <points geometry={activeReviewGeo} material={mats.review} frustumCulled={false} />
+      <points
+        ref={(el) => { ptsRef.current.meteor = el; }}
+        geometry={layers.meteor.geometry}
+        material={mats.meteor}
+        frustumCulled={false}
+      />
+      <points
+        ref={(el) => { ptsRef.current.fossil = el; }}
+        geometry={activeFossilGeo}
+        material={mats.fossil}
+        frustumCulled={false}
+      />
+      <points
+        ref={(el) => { ptsRef.current.review = el; }}
+        geometry={activeReviewGeo}
+        material={mats.review}
+        frustumCulled={false}
+      />
     </>
   );
 }
