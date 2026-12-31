@@ -8,14 +8,11 @@ import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import {
   COSMOS_CHAPTERS,
   getCosmosChapterIndex,
-  type CosmosReflectionEntry,
 } from "@/lib/cosmosChapters";
 import { useStoryController } from "@/scene/interactions/useStoryController";
 import { PrehistoricAudioEngine } from "@/audio/ambientAudio";
 
 gsap.registerPlugin(ScrollTrigger);
-
-const STORAGE_KEY = "entropy.reflections.v1";
 
 const DynamicCosmosCanvas = dynamic(
   () => import("@/scene/JurassicCanvas").then((mod) => mod.JurassicCanvas),
@@ -25,16 +22,42 @@ const DynamicCosmosCanvas = dynamic(
   },
 );
 
-function loadSavedReflections(): CosmosReflectionEntry[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+const PREDATOR_SPECS: ReadonlyArray<{ label: string; value: string }> = [
+  { label: "Bite Force", value: "35–57 kN" },
+  { label: "Stereo Vision", value: "55° Overlap" },
+  { label: "Skull Length", value: "1.5 m" },
+  { label: "Dentition", value: "~60 Replaceable" },
+];
+
+function ParticleStarIcon({ lit }: { lit: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      className={`h-6 w-6 transition-all duration-200 ${
+        lit
+          ? "drop-shadow-[0_0_8px_rgba(255,214,102,0.85)]"
+          : "opacity-55 group-hover:opacity-95"
+      }`}
+      aria-hidden="true"
+    >
+      <path
+        d="M14 2.5l3.2 6.8 7.5 1-5.5 5.2 1.4 7.4L14 19.3 7.4 22.9l1.4-7.4L3.3 10.3l7.5-1L14 2.5z"
+        fill={lit ? "rgba(255, 214, 102, 0.34)" : "none"}
+        stroke={lit ? "#ffd666" : "rgba(240, 229, 206, 0.65)"}
+        strokeWidth="1.25"
+        strokeDasharray={lit ? "1.6 1.2" : "1.2 2.1"}
+        strokeLinecap="round"
+      />
+      <circle cx="14" cy="13.5" r={lit ? "2" : "1.1"} fill={lit ? "#fff1be" : "#e8d5a8"} />
+    </svg>
+  );
+}
+
+interface SentSummary {
+  name: string;
+  rating: number;
+  favoriteChapter: string;
+  message: string;
 }
 
 export function CosmosExperience() {
@@ -53,16 +76,12 @@ export function CosmosExperience() {
   const [favoriteChapter, setFavoriteChapter] = useState("00 — The Eye");
   const [reviewMessage, setReviewMessage] = useState("");
   const [formError, setFormError] = useState("");
-  const [savedEntries, setSavedEntries] = useState<CosmosReflectionEntry[]>([]);
-  const [submittedEntry, setSubmittedEntry] = useState<CosmosReflectionEntry | null>(null);
+  const [isSending, setIsSending] = useState(false);
+  const [sentSummary, setSentSummary] = useState<SentSummary | null>(null);
 
   useEffect(() => {
     const engine = new PrehistoricAudioEngine();
     audioRef.current = engine;
-    const loaded = loadSavedReflections();
-    if (loaded.length > 0) {
-      queueMicrotask(() => setSavedEntries(loaded));
-    }
     return () => {
       engine.dispose();
       audioRef.current = null;
@@ -105,10 +124,10 @@ export function CosmosExperience() {
     setFormError("");
   };
 
-  const handleReflectionSubmit = (event: FormEvent) => {
+  const handleReflectionSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (rating === 0) {
-      setFormError("Select a rating from 1 to 5.");
+      setFormError("Select a rating from 1 to 5 stars.");
       return;
     }
     if (!visitorName.trim()) {
@@ -120,26 +139,42 @@ export function CosmosExperience() {
       return;
     }
 
-    const entry: CosmosReflectionEntry = {
-      id: `${Date.now()}`,
-      name: visitorName.trim(),
-      rating,
-      favoriteChapter,
-      message: reviewMessage.trim(),
-      createdAt: new Date().toISOString(),
-    };
-
+    setIsSending(true);
+    setFormError("");
     try {
-      const nextEntries = [entry, ...savedEntries].slice(0, 25);
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextEntries));
-      setSavedEntries(nextEntries);
-      setSubmittedEntry(entry);
-      setFormError("");
+      const res = await fetch("/api/reflection", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: visitorName.trim(),
+          rating,
+          favoriteChapter,
+          message: reviewMessage.trim(),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        sent?: boolean;
+        error?: string;
+      };
+
+      if (!res.ok || !data.sent) {
+        setFormError(data.error || "Unable to send reflection email right now.");
+        return;
+      }
+
+      setSentSummary({
+        name: visitorName.trim(),
+        rating,
+        favoriteChapter,
+        message: reviewMessage.trim(),
+      });
       stateRef.current.reviewSubmitted = true;
       stateRef.current.starBurstPulse = 1.4;
       audioRef.current?.playPageTurn();
     } catch {
-      setFormError("Unable to save to browser localStorage.");
+      setFormError("Network error while sending reflection. Please try again.");
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -177,22 +212,22 @@ export function CosmosExperience() {
 
   const chapter = COSMOS_CHAPTERS[activeChapter] ?? COSMOS_CHAPTERS[0];
 
-  // Bespoke per-chapter editorial composition (ZERO recycled templates!)
+  // 8 completely distinct font systems, color palettes & display architectures!
   const renderChapterTypography = () => {
     switch (chapter.index) {
       case 0:
-        // 00 — THE EYE: Monumental lower-left carved Cinzel mark + terse dread line bottom-right
+        // 00 — THE EYE: Carved obsidian monument (Cinzel) + amber dread whisper
         return (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-content)] px-[var(--gutter-x)] pb-[calc(clamp(1.8rem,4vh,3.2rem)+env(safe-area-inset-bottom))]">
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-              <h1 className="font-serif text-[clamp(3.2rem,8.8vw,8.2rem)] leading-[0.82] font-semibold tracking-[0.04em] text-[#f4ecda] [text-shadow:0_6px_36px_rgba(0,0,0,0.9)] uppercase">
+              <h1 className="font-[family-name:var(--font-cinzel)] text-[clamp(3.2rem,8.8vw,8.2rem)] leading-[0.82] font-semibold tracking-[0.06em] text-[#f7efdb] [text-shadow:0_6px_38px_rgba(230,155,40,0.28),0_2px_24px_rgba(0,0,0,0.95)] uppercase">
                 ENTROPY
               </h1>
               <div className="max-w-[44ch] text-left md:text-right">
-                <p className="font-sans text-[clamp(1rem,1.4vw,1.22rem)] leading-[1.5] italic text-[#f2e8d0] md:whitespace-nowrap">
+                <p className="font-sans text-[clamp(1rem,1.45vw,1.24rem)] leading-[1.45] italic text-[#f8e7c4] md:whitespace-nowrap">
                   It saw you before you reached the clearing.
                 </p>
-                <p className="mt-2 font-mono text-[11px] tracking-[0.16em] text-[#e6a945] uppercase">
+                <p className="mt-2 font-mono text-[11px] tracking-[0.18em] text-[#f5b041] uppercase">
                   Move pointer · Scroll to enter
                 </p>
               </div>
@@ -201,36 +236,43 @@ export function CosmosExperience() {
         );
 
       case 1:
-        // 01 — THE LOST WORLD: Lower-center editorial band so BOTH conifer colonnades stay symmetric & unobstructed
+        // 01 — THE LOST WORLD: Soft botanical italic (Fraunces) in sunlit jade -> mint gradient
         return (
           <div className="pointer-events-none absolute inset-x-0 bottom-[calc(clamp(1.8rem,4vh,3rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] px-[var(--gutter-x)] text-center">
-            <p className="font-mono text-[11px] tracking-[0.22em] text-[#44c97e] uppercase">
-              01 · Floodplain Canopy
-            </p>
-            <h1 className="mt-1.5 font-serif text-[clamp(2rem,4.2vw,3.3rem)] leading-[1.0] font-medium text-[#f4ecda]">
+            <div className="mx-auto flex max-w-[360px] items-center justify-center gap-3">
+              <span className="h-[1px] flex-1 bg-gradient-to-r from-transparent to-[#6ee7b7]/70" />
+              <p className="font-mono text-[11px] tracking-[0.26em] text-[#7cf2b4] uppercase">
+                01 · Floodplain Valley
+              </p>
+              <span className="h-[1px] flex-1 bg-gradient-to-l from-transparent to-[#6ee7b7]/70" />
+            </div>
+            <h1 className="mt-1.5 bg-gradient-to-b from-[#eafff2] via-[#8ef0b2] to-[#34c981] bg-clip-text font-[family-name:var(--font-fraunces)] text-[clamp(2.4rem,5.2vw,4.3rem)] leading-[0.98] font-semibold italic text-transparent [filter:drop-shadow(0_4px_22px_rgba(32,180,105,0.28))]">
               The Lost World
             </h1>
-            <p className="mx-auto mt-2.5 max-w-[52ch] font-sans text-[16px] leading-[1.55] text-[#ebe3cf]">
+            <p className="mx-auto mt-2.5 max-w-[54ch] font-[family-name:var(--font-fraunces)] text-[15.5px] leading-[1.58] text-[#dff5e7]/92">
               {chapter.subtitle}
             </p>
           </div>
         );
 
       case 2:
-        // 02 — FOOTPRINTS: Split horizon baseline across topographic grid
+        // 02 — FOOTPRINTS: Towering condensed survey display (Bebas Neue) in burnt ochre sandstone
         return (
-          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(clamp(2.2rem,5vh,3.8rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] px-[var(--gutter-x)]">
-            <div className="grid grid-cols-1 items-end gap-4 border-t border-[#e09242]/45 pt-4 md:grid-cols-12">
-              <div className="md:col-span-6">
-                <p className="font-mono text-[11px] tracking-[0.2em] text-[#e09242] uppercase">
-                  02 · Trace Fossils
-                </p>
-                <h1 className="mt-1 font-serif text-[clamp(2.2rem,4.8vw,4rem)] leading-[0.95] font-medium text-[#f5eedd]">
-                  Weight Upon Earth
-                </h1>
+          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(clamp(2.1rem,4.6vh,3.4rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] px-[var(--gutter-x)]">
+            <div className="grid grid-cols-1 items-end gap-5 border-t border-[#f5a147]/55 pt-4 md:grid-cols-12">
+              <div className="flex items-stretch gap-4 md:col-span-6">
+                <span className="w-[4px] bg-gradient-to-b from-[#ffc266] to-[#b85a14]" aria-hidden="true" />
+                <div>
+                  <p className="font-mono text-[11px] tracking-[0.24em] text-[#ffb661] uppercase">
+                    02 · Trackway · 66.8 Ma · &gt;80 cm Stride
+                  </p>
+                  <h1 className="mt-0.5 font-[family-name:var(--font-bebas-neue)] text-[clamp(3.2rem,6.8vw,5.8rem)] leading-[0.86] tracking-[0.04em] text-[#ffe8c2] uppercase [text-shadow:0_4px_28px_rgba(235,125,30,0.34)]">
+                    Weight Upon Earth
+                  </h1>
+                </div>
               </div>
               <div className="md:col-span-6 md:pl-8">
-                <p className="max-w-[44ch] font-sans text-[16px] leading-[1.6] text-[#f0e6d0]">
+                <p className="max-w-[44ch] font-sans text-[16px] leading-[1.6] text-[#f5e3c6]">
                   {chapter.subtitle}
                 </p>
               </div>
@@ -239,69 +281,83 @@ export function CosmosExperience() {
         );
 
       case 3:
-        // 03 — THE KING: Monumental bottom-right anchor flanking left-facing T-Rex
+        // 03 — THE KING: Regal high-contrast serif (Playfair Display) in crimson -> molten gold gradient
         return (
-          <div className="pointer-events-none absolute right-[var(--gutter-x)] bottom-[calc(clamp(2.2rem,5vh,3.8rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] max-w-[460px] text-right">
-            <p className="font-mono text-[11px] tracking-[0.2em] text-[#e35c36] uppercase">
-              03 · Tyrannosaurus Rex
+          <div className="pointer-events-none absolute right-[var(--gutter-x)] bottom-[calc(clamp(2.2rem,5vh,3.6rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] max-w-[490px] text-right">
+            <p className="font-mono text-[11px] tracking-[0.28em] text-[#ff8657] uppercase">
+              03 · Apex Monarch · 12 m
             </p>
-            <h1 className="mt-1.5 font-serif text-[clamp(2.6rem,5.6vw,4.8rem)] leading-[0.9] font-semibold tracking-[0.02em] text-[#f5eedd]">
+            <h1 className="mt-1 bg-gradient-to-r from-[#ff613d] via-[#ffa947] to-[#ffe07d] bg-clip-text font-[family-name:var(--font-playfair)] text-[clamp(3.1rem,6.6vw,5.6rem)] leading-[0.88] font-bold italic text-transparent [filter:drop-shadow(0_6px_26px_rgba(255,95,45,0.28))]">
               The King
             </h1>
-            <p className="ml-auto mt-3 max-w-[40ch] font-sans text-[16px] leading-[1.6] text-[#efe5d0]">
+            <div className="ml-auto mt-2.5 h-[2px] w-28 bg-gradient-to-l from-[#ffd166] to-transparent" aria-hidden="true" />
+            <p className="ml-auto mt-3 max-w-[40ch] font-[family-name:var(--font-playfair)] text-[15.5px] leading-[1.6] text-[#fcebd5]">
               {chapter.subtitle}
             </p>
           </div>
         );
 
       case 4:
-        // 04 — THE HUNT: Tight cinematic letterbox band beneath snarling close-up jaws
+        // 04 — THE HUNT: Blunt predatory grotesque (Archivo Black) + scientific dossier tucked cleanly left!
         return (
-          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(clamp(2rem,4.5vh,3.2rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] px-[var(--gutter-x)]">
-            <div className="flex flex-col gap-3 md:flex-row md:items-baseline md:justify-between">
-              <h1 className="font-serif text-[clamp(2rem,4.4vw,3.6rem)] leading-[1.0] font-medium tracking-[0.02em] text-[#f5eedd]">
+          <div className="pointer-events-none absolute left-[var(--gutter-x)] bottom-[calc(clamp(1.8rem,4vh,3rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] max-w-[440px]">
+            <dl className="mb-5 grid max-w-[360px] grid-cols-2 gap-x-5 gap-y-2.5 border-l-2 border-[#ff9447]/65 pl-4">
+              {PREDATOR_SPECS.map((spec) => (
+                <div key={spec.label}>
+                  <dt className="font-mono text-[10px] tracking-[0.18em] text-[#ffb06e]/90 uppercase">
+                    {spec.label}
+                  </dt>
+                  <dd className="mt-0.5 font-[family-name:var(--font-archivo-black)] text-[15px] tracking-[0.01em] text-[#fff5e2]">
+                    {spec.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="border-t border-[#ff9447]/50 pt-3.5">
+              <p className="font-mono text-[11px] tracking-[0.24em] text-[#ff9447] uppercase">
+                04 · Predator Profile · Close Range
+              </p>
+              <h1 className="mt-1 font-[family-name:var(--font-archivo-black)] text-[clamp(2rem,4.1vw,3.3rem)] leading-[0.94] tracking-[-0.02em] text-[#fff1d9] uppercase [text-shadow:0_4px_24px_rgba(255,115,35,0.3)]">
                 Within Striking Distance
               </h1>
-              <p className="max-w-[42ch] font-sans text-[16px] leading-[1.6] text-[#f2ead8]">
-                {chapter.subtitle}{" "}
-                <span className="font-mono text-[11px] text-[#f2ae42] uppercase">
-                  [Click to provoke exhale]
-                </span>
+              <p className="mt-2.5 max-w-[42ch] font-sans text-[15px] leading-[1.55] text-[#f4e4cb]">
+                Large olfactory bulbs let Tyrannosaurus track scent miles upwind. Reinforced
+                maxillae absorbed crushing torsion while serrated crowns shattered solid bone.
               </p>
             </div>
           </div>
         );
 
       case 5:
-        // 05 — EXTINCTION: Lower-left editorial anchor opposite upper-right meteor trajectory
+        // 05 — EXTINCTION: Razor-sharp geometric grotesque (Space Grotesk) in incandescent coral -> magenta
         return (
-          <div className="pointer-events-none absolute left-[var(--gutter-x)] bottom-[calc(clamp(2.2rem,5vh,3.6rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] max-w-[480px] text-left">
-            <p className="font-mono text-[11px] tracking-[0.24em] text-[#e062a5] uppercase">
-              05 · 66 Million Years Ago
+          <div className="pointer-events-none absolute left-[var(--gutter-x)] bottom-[calc(clamp(2.2rem,5vh,3.6rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] max-w-[510px] text-left">
+            <p className="inline-block border border-[#ff6bb8]/55 bg-[#2a0b1d]/65 px-2.5 py-0.5 font-mono text-[11px] tracking-[0.24em] text-[#ff8ac8] uppercase">
+              05 · K–Pg Boundary · 66.043 Ma
             </p>
-            <h1 className="mt-2 font-serif text-[clamp(2.2rem,4.6vw,3.9rem)] leading-[0.96] font-semibold text-[#f5eedd]">
+            <h1 className="mt-3 bg-gradient-to-r from-[#ffcf70] via-[#ff8066] to-[#ff5cb0] bg-clip-text font-[family-name:var(--font-space-grotesk)] text-[clamp(2.4rem,5.2vw,4.35rem)] leading-[0.92] font-bold tracking-[-0.03em] text-transparent uppercase [filter:drop-shadow(0_4px_26px_rgba(255,75,160,0.3))]">
               The Sky Turns to Ash
             </h1>
-            <p className="mt-3 max-w-[42ch] font-sans text-[16px] leading-[1.6] text-[#efe3ce]">
+            <p className="mt-3 max-w-[44ch] font-[family-name:var(--font-space-grotesk)] text-[15.5px] leading-[1.58] text-[#f8dfec]">
               {chapter.subtitle}
             </p>
           </div>
         );
 
       case 6:
-        // 06 — WHAT REMAINS: Museum-catalogue specimen placard across bottom strata
+        // 06 — WHAT REMAINS: Archival museum plate (Instrument Serif) in chalk ivory & mineral slate
         return (
-          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(clamp(2rem,4.5vh,3.4rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] px-[var(--gutter-x)]">
-            <div className="flex flex-col justify-between gap-4 border-t border-[#efe5d1]/30 pt-4 md:flex-row md:items-end">
+          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(clamp(2rem,4.5vh,3.2rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] px-[var(--gutter-x)]">
+            <div className="flex flex-col justify-between gap-4 border-t border-[#cbd5d3]/38 pt-4 md:flex-row md:items-end">
               <div>
-                <p className="font-mono text-[11px] tracking-[0.2em] text-[#efe5d1]/75 uppercase">
-                  Specimen Plate · Fossil Record
+                <p className="font-mono text-[11px] tracking-[0.22em] text-[#b4c4c2] uppercase">
+                  Cat. No. ENT-06 · Hell Creek Formation
                 </p>
-                <h1 className="mt-1 font-serif text-[clamp(2rem,4.2vw,3.3rem)] leading-[1.0] font-medium text-[#f5eedd]">
+                <h1 className="mt-0.5 font-[family-name:var(--font-instrument-serif)] text-[clamp(2.6rem,5.4vw,4.5rem)] leading-[0.92] italic text-[#f2ece0] [text-shadow:0_2px_20px_rgba(180,196,194,0.18)]">
                   Stone Keeps the Record
                 </h1>
               </div>
-              <p className="max-w-[44ch] font-sans text-[16px] leading-[1.6] text-[#ebe2ce]">
+              <p className="max-w-[44ch] border-l border-[#cbd5d3]/30 pl-5 font-[family-name:var(--font-instrument-serif)] text-[18px] leading-[1.45] text-[#e6e0d2]">
                 {chapter.subtitle}
               </p>
             </div>
@@ -317,13 +373,14 @@ export function CosmosExperience() {
 
   return (
     <div ref={containerRef} className="relative h-[860vh] w-full bg-[#030403]">
-      {/* Restrained header with explicit Still / Alive particle motion toggle */}
+      {/* Restrained header tinted softly to active chapter accent */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-[var(--z-header)] flex items-center justify-between px-[var(--gutter-x)] pt-[calc(var(--gutter-y)+env(safe-area-inset-top))]">
         <span
           translate="no"
-          className={`font-serif text-[16px] font-semibold tracking-[0.24em] text-[#f4ecda] uppercase transition-opacity duration-300 ${
+          className={`font-[family-name:var(--font-cinzel)] text-[16px] font-semibold tracking-[0.26em] uppercase transition-all duration-300 ${
             chapter.index === 0 ? "opacity-0" : "opacity-100"
           }`}
+          style={{ color: chapter.index === 0 ? "#f4ecda" : chapter.accentHex }}
         >
           ENTROPY
         </span>
@@ -355,15 +412,7 @@ export function CosmosExperience() {
       </header>
 
       <main className="sticky top-0 h-dvh w-full overflow-hidden">
-        <div
-          className="absolute inset-0 z-[var(--z-scene)]"
-          onClick={() => {
-            if (activeChapter === 3 || activeChapter === 4) {
-              stateRef.current.roarPulse = 1.0;
-              audioRef.current?.playPredatorBreath();
-            }
-          }}
-        >
+        <div className="absolute inset-0 z-[var(--z-scene)]">
           <DynamicCosmosCanvas
             stateRef={stateRef}
             onDragStart={startDrag}
@@ -373,13 +422,13 @@ export function CosmosExperience() {
           />
         </div>
 
-        {/* Soft protective edge scrim for readable narrative without hiding art */}
+        {/* Soft protective edge scrim for crisp typography legibility */}
         {!isReflection ? (
           <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-scrim)] h-[36vh]"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-scrim)] h-[38vh]"
             style={{
               background:
-                "linear-gradient(0deg, rgba(3,4,3,0.9) 0%, rgba(3,4,3,0.48) 52%, rgba(3,4,3,0) 100%)",
+                "linear-gradient(0deg, rgba(3,4,3,0.92) 0%, rgba(3,4,3,0.52) 52%, rgba(3,4,3,0) 100%)",
             }}
             aria-hidden="true"
           />
@@ -387,44 +436,41 @@ export function CosmosExperience() {
 
         {renderChapterTypography()}
 
-        {/* 07 — REFLECTION (Calm centered archive with real localStorage persistence) */}
+        {/* 07 — REFLECTION: Particle-styled form sending real email via Resend (/api/reflection) */}
         {isReflection ? (
-          <div className="pointer-events-none absolute inset-0 z-[var(--z-content)] flex items-center justify-center px-5 pt-24 pb-10">
-            <div
-              className="pointer-events-auto w-full max-w-[480px] rounded-[2px] px-6 py-7 text-[#f5eedd]"
-              style={{
-                background:
-                  "radial-gradient(ellipse at center, rgba(6,5,8,0.88) 0%, rgba(6,5,8,0.68) 65%, rgba(6,5,8,0) 95%)",
-              }}
-            >
-              {submittedEntry ? (
-                <div className="space-y-4 text-center">
-                  <p className="font-mono text-[11px] font-medium tracking-[0.2em] text-[#f5cf72] uppercase">
-                    Saved in Browser · {savedEntries.length} Local{" "}
-                    {savedEntries.length === 1 ? "Entry" : "Entries"}
+          <div className="pointer-events-none absolute inset-0 z-[var(--z-content)] flex items-center justify-center px-5 pt-20 pb-8">
+            <div className="particle-card pointer-events-auto relative w-full max-w-[492px] rounded-[2px] px-7 py-7 text-[#f5eedd]">
+              {/* Particle corner reticle dots */}
+              <span className="pointer-events-none absolute top-2 left-2 h-1.5 w-1.5 rounded-full bg-[#ffd666] shadow-[0_0_8px_#ffd666]" aria-hidden="true" />
+              <span className="pointer-events-none absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-[#ffd666] shadow-[0_0_8px_#ffd666]" aria-hidden="true" />
+              <span className="pointer-events-none absolute bottom-2 left-2 h-1.5 w-1.5 rounded-full bg-[#ffd666] shadow-[0_0_8px_#ffd666]" aria-hidden="true" />
+              <span className="pointer-events-none absolute bottom-2 right-2 h-1.5 w-1.5 rounded-full bg-[#ffd666] shadow-[0_0_8px_#ffd666]" aria-hidden="true" />
+
+              {sentSummary ? (
+                <div className="space-y-4 py-4 text-center">
+                  <p className="font-mono text-[11px] font-medium tracking-[0.26em] text-[#ffd666] uppercase">
+                    Transmission Sent
                   </p>
-                  <h2 className="font-serif text-[clamp(2rem,4vw,2.6rem)] leading-tight font-medium">
-                    Thank you, {submittedEntry.name}.
+                  <div className="particle-rule-x mx-auto w-32" aria-hidden="true" />
+                  <h2 className="bg-gradient-to-r from-[#fff3cc] to-[#e6b34c] bg-clip-text font-[family-name:var(--font-syne)] text-[clamp(1.9rem,4vw,2.5rem)] leading-tight font-bold text-transparent">
+                    Thank you, {sentSummary.name}.
                   </h2>
-                  <p className="font-mono text-[11px] tracking-[0.14em] text-[#ebd9ad] uppercase">
-                    {submittedEntry.rating} / 5 Stars · {submittedEntry.favoriteChapter}
+                  <p className="font-mono text-[11px] tracking-[0.18em] text-[#ebd9ad] uppercase">
+                    {sentSummary.rating} / 5 Stars · {sentSummary.favoriteChapter}
                   </p>
                   <p className="mx-auto max-w-[38ch] font-sans text-[16px] leading-[1.6] italic text-[#f2ead8]">
-                    “{submittedEntry.message}”
-                  </p>
-                  <p className="font-mono text-[11px] text-[#cbb88d]">
-                    Stored locally in localStorage — no remote server connected.
+                    “{sentSummary.message}”
                   </p>
                   <button
                     type="button"
                     onClick={() => {
-                      setSubmittedEntry(null);
+                      setSentSummary(null);
                       setVisitorName("");
                       setReviewMessage("");
                       setRating(0);
                       stateRef.current.selectedRating = 0;
                     }}
-                    className="mt-2 border border-[#f5cf72]/70 px-6 py-2 font-mono text-[11px] font-medium tracking-[0.18em] text-[#f5eedd] uppercase transition-colors hover:bg-[#f5cf72]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5cf72]"
+                    className="mt-3 border border-dotted border-[#ffd666]/80 bg-[#ffd666]/10 px-7 py-2.5 font-mono text-[11px] font-medium tracking-[0.2em] text-[#fff1cc] uppercase transition-colors hover:bg-[#ffd666]/22 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd666]"
                   >
                     Write Another
                   </button>
@@ -432,12 +478,13 @@ export function CosmosExperience() {
               ) : (
                 <form onSubmit={handleReflectionSubmit} noValidate className="space-y-4">
                   <div className="text-center">
-                    <p className="font-mono text-[11px] tracking-[0.2em] text-[#f5cf72] uppercase">
-                      07 · Archive
+                    <p className="font-mono text-[11px] tracking-[0.28em] text-[#ffd666] uppercase">
+                      07 · Transmission
                     </p>
-                    <h2 className="mt-1.5 font-serif text-[clamp(1.8rem,3.4vw,2.35rem)] leading-[1.08] font-medium text-[#f5eedd]">
+                    <h2 className="mt-1.5 bg-gradient-to-b from-[#fff8e0] via-[#ffd978] to-[#c99536] bg-clip-text font-[family-name:var(--font-syne)] text-[clamp(1.9rem,3.8vw,2.55rem)] leading-[1.04] font-bold tracking-[-0.02em] text-transparent">
                       Leave Your Mark
                     </h2>
+                    <div className="particle-rule-x mx-auto mt-3 w-40" aria-hidden="true" />
                   </div>
 
                   <fieldset className="flex items-center justify-center gap-3 pt-1">
@@ -453,21 +500,21 @@ export function CosmosExperience() {
                         onClick={() => handleStarSelect(star)}
                         aria-label={`Rate ${star} out of 5 stars`}
                         aria-pressed={rating >= star}
-                        className={`h-9 w-9 rounded-full border font-mono text-[13px] font-medium transition-transform duration-150 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5cf72] ${
+                        className={`group flex h-10 w-10 items-center justify-center rounded-full border border-dotted transition-all duration-150 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd666] ${
                           rating >= star
-                            ? "border-[#f5cf72] bg-[#f5cf72]/25 text-[#f5cf72]"
-                            : "border-[#f0e5ce]/35 text-[#f0e5ce]/75 hover:border-[#f5cf72]"
+                            ? "border-[#ffd666] bg-[#ffd666]/14 shadow-[0_0_16px_rgba(255,214,102,0.28)]"
+                            : "border-[#f0e5ce]/30 hover:border-[#ffd666]/75"
                         }`}
                       >
-                        {star}
+                        <ParticleStarIcon lit={rating >= star} />
                       </button>
                     ))}
                   </fieldset>
 
-                  <div className="space-y-3">
+                  <div className="space-y-3.5 pt-1">
                     <label className="block">
-                      <span className="mb-1 block font-mono text-[11px] tracking-[0.12em] text-[#e5d5b0] uppercase">
-                        Name
+                      <span className="mb-1 block font-mono text-[10.5px] tracking-[0.2em] text-[#ffd978]/90 uppercase">
+                        · Name
                       </span>
                       <input
                         type="text"
@@ -475,31 +522,31 @@ export function CosmosExperience() {
                         onChange={(e) => setVisitorName(e.target.value)}
                         autoComplete="name"
                         placeholder="Your name"
-                        className="w-full border-b border-[#e6b85c]/55 bg-transparent py-2 font-sans text-[16px] text-[#f5eedd] placeholder:text-[#c7b793]/60 focus:border-[#f5cf72] focus:outline-none"
+                        className="particle-input w-full px-1 py-2 font-[family-name:var(--font-syne)] text-[15px] text-[#fff6e0] placeholder:text-[#d6c294]/45 focus:outline-none"
                       />
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block font-mono text-[11px] tracking-[0.12em] text-[#e5d5b0] uppercase">
-                        Reflection
+                      <span className="mb-1 block font-mono text-[10.5px] tracking-[0.2em] text-[#ffd978]/90 uppercase">
+                        · Reflection
                       </span>
                       <textarea
                         rows={2}
                         value={reviewMessage}
                         onChange={(e) => setReviewMessage(e.target.value)}
                         placeholder="What lingered from your passage?"
-                        className="w-full resize-none border-b border-[#e6b85c]/55 bg-transparent py-2 font-sans text-[16px] text-[#f5eedd] placeholder:text-[#c7b793]/60 focus:border-[#f5cf72] focus:outline-none"
+                        className="particle-input w-full resize-none px-1 py-2 font-sans text-[15.5px] text-[#fff6e0] placeholder:text-[#d6c294]/45 focus:outline-none"
                       />
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block font-mono text-[11px] tracking-[0.12em] text-[#e5d5b0] uppercase">
-                        Favourite Chapter
+                      <span className="mb-1 block font-mono text-[10.5px] tracking-[0.2em] text-[#ffd978]/90 uppercase">
+                        · Favourite Chapter
                       </span>
                       <select
                         value={favoriteChapter}
                         onChange={(e) => setFavoriteChapter(e.target.value)}
-                        className="w-full border-b border-[#e6b85c]/55 bg-[#08070a] py-2 font-sans text-[15px] text-[#f2e8d2] focus:border-[#f5cf72] focus:outline-none"
+                        className="particle-input w-full bg-[#090709]/85 px-1 py-2 font-[family-name:var(--font-syne)] text-[14px] text-[#fff0c8] focus:outline-none"
                       >
                         {COSMOS_CHAPTERS.slice(0, 7).map((ch) => (
                           <option key={ch.id} value={`${ch.code} — ${ch.title}`} className="bg-[#08070a]">
@@ -511,7 +558,7 @@ export function CosmosExperience() {
                   </div>
 
                   {formError ? (
-                    <p role="alert" className="text-center text-[13px] font-medium text-[#ff9174]">
+                    <p role="alert" className="text-center font-mono text-[11.5px] leading-relaxed text-[#ff9378]">
                       {formError}
                     </p>
                   ) : null}
@@ -519,14 +566,13 @@ export function CosmosExperience() {
                   <div className="pt-2 text-center">
                     <button
                       type="submit"
-                      className="border border-[#f5cf72]/80 bg-[#f5cf72]/12 px-9 py-2.5 font-mono text-[11px] font-medium tracking-[0.2em] text-[#f5eedd] uppercase transition-colors hover:bg-[#f5cf72]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5cf72]"
+                      disabled={isSending}
+                      className="relative inline-flex items-center justify-center gap-2 border border-dotted border-[#ffd666]/85 bg-[radial-gradient(circle_at_center,rgba(255,214,102,0.22),rgba(255,214,102,0.06)_70%)] px-10 py-2.5 font-[family-name:var(--font-syne)] text-[12px] font-semibold tracking-[0.22em] text-[#fff4d4] uppercase shadow-[0_0_24px_rgba(255,204,80,0.18)] transition-all hover:bg-[#ffd666]/24 hover:shadow-[0_0_28px_rgba(255,214,102,0.34)] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd666]"
                     >
-                      Save Reflection
+                      <span className="h-1 w-1 rounded-full bg-[#ffe699]" aria-hidden="true" />
+                      <span>{isSending ? "Sending…" : "Send Reflection"}</span>
+                      <span className="h-1 w-1 rounded-full bg-[#ffe699]" aria-hidden="true" />
                     </button>
-                    <p className="mt-2 font-mono text-[11px] text-[#d6c59e]">
-                      Saved locally in browser · no remote backend
-                      {savedEntries.length > 0 ? ` · ${savedEntries.length} saved` : ""}
-                    </p>
                   </div>
                 </form>
               )}

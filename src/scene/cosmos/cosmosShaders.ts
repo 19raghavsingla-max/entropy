@@ -145,7 +145,7 @@ const VERTEX = /* glsl */ `
     float depthScale = uSizeScale / max(1.5, -mvPos.z);
     gl_PointSize = clamp(aSize * depthScale * sizeMul * uPixelRatio, uMinSize, uMaxSize);
 
-    float distFade = smoothstep(46.0, 4.2, -mvPos.z);
+    float distFade = smoothstep(68.0, 2.0, -mvPos.z);
     vColor = mix(col, uTint, uTintMix) * lumWave;
     vAlpha = clamp(alpha * distFade, 0.0, 1.0);
   }

@@ -9,6 +9,7 @@ import {
   sampleExtinctionStorm,
   sampleFootprintLandscape,
   sampleFossilStrata,
+  sampleKingSurround,
   sampleLostWorld,
   samplePredatorEye,
   sampleReflectionCosmos,
@@ -71,6 +72,7 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
     world: THREE.Object3D | null;
     water: THREE.Object3D | null;
     tracks: THREE.Object3D | null;
+    kingSurround: THREE.Object3D | null;
     trex: THREE.Object3D | null;
     meteor: THREE.Object3D | null;
     fossil: THREE.Object3D | null;
@@ -80,6 +82,7 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
     world: null,
     water: null,
     tracks: null,
+    kingSurround: null,
     trex: null,
     meteor: null,
     fossil: null,
@@ -90,25 +93,26 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
   const [trexGeo, setTrexGeo] = useState<THREE.BufferGeometry | null>(null);
   const [fossilGlbGeo, setFossilGlbGeo] = useState<THREE.BufferGeometry | null>(null);
 
-  // RESTORED FULL ULTRA DENSITY: 1,230,000 pooled GPU points desktop / 566,000 mobile!
-  // Zero particles are removed when positional motion is stopped.
+  // Full Ultra density (1,340,000 pooled GPU points desktop / 614,000 mobile including king surround!)
   const layers = useMemo(() => {
     const mobile = typeof window !== "undefined" && window.innerWidth < 768;
     const eyeC = mobile ? 110000 : 240000;
     const worldC = mobile ? 100000 : 220000;
     const waterC = mobile ? 24000 : 60000;
     const trackC = mobile ? 60000 : 140000;
+    const kingSC = mobile ? 48000 : 110000;
     const trexC = mobile ? 120000 : 260000;
     const meteorC = mobile ? 56000 : 120000;
     const fossilC = mobile ? 50000 : 110000;
     const refC = mobile ? 40000 : 80000;
     return {
       mobile,
-      pooledTotal: eyeC + worldC + waterC + trackC + trexC + meteorC + fossilC + refC,
+      pooledTotal: eyeC + worldC + waterC + trackC + kingSC + trexC + meteorC + fossilC + refC,
       eye: samplePredatorEye(eyeC),
       world: sampleLostWorld(worldC),
       water: sampleWaterfallAndRiver(waterC),
       tracks: sampleFootprintLandscape(trackC),
+      kingSurround: sampleKingSurround(kingSC),
       meteor: sampleExtinctionStorm(meteorC),
       fossilFallback: sampleFossilStrata(null, fossilC),
       reflection: sampleReflectionCosmos(refC),
@@ -153,6 +157,14 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
         maxPointSize: 3.2,
         sizeScale: 11.2,
         glow: 0.14,
+      }),
+      kingSurround: createCosmosMaterial({
+        blending: THREE.NormalBlending,
+        baseOpacity: 0.88,
+        minPointSize: 1.05,
+        maxPointSize: 3.1,
+        sizeScale: 11.0,
+        glow: 0.12,
       }),
       trex: createCosmosMaterial({
         isCreature: true,
@@ -221,6 +233,7 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
       layers.world.geometry.dispose();
       layers.water.geometry.dispose();
       layers.tracks.geometry.dispose();
+      layers.kingSurround.geometry.dispose();
       layers.meteor.geometry.dispose();
       layers.fossilFallback.geometry.dispose();
       layers.reflection.geometry.dispose();
@@ -334,6 +347,8 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
     const worldOp = smoothstep(0.11, 0.18, p) * (1 - smoothstep(0.24, 0.29, p));
     const waterOp = worldOp * 0.86;
     const trackOp = smoothstep(0.26, 0.31, p) * (1 - smoothstep(0.38, 0.43, p));
+    // Surround strictly visible on Chapter 03 ("THE KING") so it frames without touching 04 close-up!
+    const kingSurroundOp = smoothstep(0.39, 0.44, p) * (1 - smoothstep(0.52, 0.58, p));
     // Clean fade-out well before Chapter 05 midpoint so T-Rex never bleeds onto the meteor!
     const rexOp = smoothstep(0.39, 0.44, p) * (1 - smoothstep(0.645, 0.695, p));
     const meteorOp = smoothstep(0.685, 0.725, p) * (1 - smoothstep(0.785, 0.825, p));
@@ -344,9 +359,10 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
     updateMat(M.world, t, liveMotion, px, py, worldOp * 0.96);
     updateMat(M.water, t, liveMotion, px, py, waterOp);
     updateMat(M.tracks, t, liveMotion, px, py, trackOp * 0.96);
+    updateMat(M.kingSurround, t, liveMotion, px, py, kingSurroundOp * 0.9);
     updateMat(M.trex, t, liveMotion, px, py, rexOp * 0.98);
-    M.trex.uniforms.uRoar.value = state.roarPulse;
-    updateMat(M.meteor, t, liveMotion, px, py, meteorOp * 0.82);
+    M.trex.uniforms.uRoar.value = 0; // Provoke feature removed per user request
+    updateMat(M.meteor, t, liveMotion, px, py, meteorOp * 0.84);
     updateMat(M.fossil, t, liveMotion, px, py, fossilOp * 0.98);
     updateMat(M.reflection, t, liveMotion, px, py, refOp * 0.92);
     M.reflection.uniforms.uStarBurst.value = state.starBurstPulse;
@@ -358,6 +374,7 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
     if (P.world) P.world.visible = worldOp > 0.005;
     if (P.water) P.water.visible = waterOp > 0.005;
     if (P.tracks) P.tracks.visible = trackOp > 0.005;
+    if (P.kingSurround) P.kingSurround.visible = kingSurroundOp > 0.005;
     if (P.trex) P.trex.visible = rexOp > 0.005;
     if (P.meteor) P.meteor.visible = meteorOp > 0.005;
     if (P.fossil) P.fossil.visible = fossilOp > 0.005;
@@ -369,7 +386,7 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
         renderedPoints: gl.info.render.points,
         drawCalls: gl.info.render.calls,
         fps: fpsState.value,
-        tier: layers.mobile ? "ultra-still-mobile" : "ultra-still-1.23M",
+        tier: layers.mobile ? "ultra-still-mobile" : "ultra-still-1.34M",
         chapter: state.activeChapter,
         progress: Number(p.toFixed(3)),
       };
@@ -387,6 +404,7 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
       <points ref={(el) => { ptsRef.current.world = el; }} geometry={layers.world.geometry} material={mats.world} frustumCulled={false} />
       <points ref={(el) => { ptsRef.current.water = el; }} geometry={layers.water.geometry} material={mats.water} frustumCulled={false} />
       <points ref={(el) => { ptsRef.current.tracks = el; }} geometry={layers.tracks.geometry} material={mats.tracks} frustumCulled={false} />
+      <points ref={(el) => { ptsRef.current.kingSurround = el; }} geometry={layers.kingSurround.geometry} material={mats.kingSurround} frustumCulled={false} />
       {trexGeo ? (
         <points ref={(el) => { ptsRef.current.trex = el; }} geometry={trexGeo} material={mats.trex} frustumCulled={false} />
       ) : null}
