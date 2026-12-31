@@ -140,12 +140,12 @@ export function StorybookExperience() {
   }, [stateRef]);
 
   const currentChapter = STORY_CHAPTERS[activeChapter] ?? STORY_CHAPTERS[0];
-  const isEncounterChapter = activeChapter === 3 || activeChapter === 4;
+  const isEncounterChapter = activeChapter >= 3;
 
   return (
     <div
       ref={containerRef}
-      className="relative h-[680vh] w-full bg-[var(--earth-abyss)]"
+      className="relative h-[520vh] w-full bg-[var(--earth-abyss)]"
     >
       <a
         href="#story-controls"
@@ -183,6 +183,17 @@ export function StorybookExperience() {
           aria-hidden="true"
         />
 
+        {/* Layer 2B: Subtle Capsulepoint-inspired coordinate callout tags */}
+        <div
+          className="pointer-events-none absolute top-[34%] left-[12%] z-[var(--z-content)] hidden items-center gap-2 font-mono text-[9px] tracking-[0.2em] text-[var(--parchment-cream)]/65 uppercase transition-opacity duration-500 lg:flex"
+          style={{ opacity: activeChapter === 2 || activeChapter === 3 ? 1 : 0 }}
+          aria-hidden="true"
+        >
+          <span className="h-3 w-px bg-[var(--amber-glow)]/60" />
+          <span>
+            {activeChapter === 2 ? "CANOPY · 9500 PTS   X .14  Y .34" : "REX · 20500 PTS   X .51  Y .47"}
+          </span>
+        </div>
         {/* Layer 2: Right-side minimal chapter rail (desktop) */}
         <nav
           aria-label="Chapter progress"

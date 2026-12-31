@@ -8,6 +8,7 @@ import { smoothstep, type StoryControlState } from "@/lib/storyChapters";
 
 interface TRexCreatureProps {
   stateRef: RefObject<StoryControlState>;
+  onModelLoaded?: (root: THREE.Object3D) => void;
 }
 
 interface SharedShaderUniforms {
@@ -72,12 +73,26 @@ function patchLivingTRexMaterial(
   material.needsUpdate = true;
 }
 
-export function TRexCreature({ stateRef }: TRexCreatureProps) {
+function applyTRexOpacity(materials: THREE.Material[], opacity: number): void {
+  const depthWrite = opacity > 0.55;
+  for (let i = 0; i < materials.length; i += 1) {
+    const mat = materials[i] as THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
+    mat.opacity = opacity;
+    mat.depthWrite = depthWrite;
+  }
+}
+
+export function TRexCreature({ stateRef, onModelLoaded }: TRexCreatureProps) {
   const rootRef = useRef<THREE.Group>(null);
   const modelHolderRef = useRef<THREE.Group>(null);
   const loadedRootRef = useRef<THREE.Object3D | null>(null);
   const meshesRef = useRef<THREE.Mesh[]>([]);
   const materialsRef = useRef<THREE.Material[]>([]);
+  const onLoadedRef = useRef(onModelLoaded);
+
+  useEffect(() => {
+    onLoadedRef.current = onModelLoaded;
+  }, [onModelLoaded]);
 
   const sharedUniformsRef = useRef<SharedShaderUniforms>({
     uTime: { value: 0 },
@@ -120,14 +135,16 @@ export function TRexCreature({ stateRef }: TRexCreatureProps) {
 
           if (isEye) {
             const eyeMat = new THREE.MeshPhysicalMaterial({
-              color: new THREE.Color("#e09838"),
+              color: new THREE.Color("#e89c3a"),
               roughness: 0.06,
               metalness: 0.12,
               clearcoat: 1.0,
               clearcoatRoughness: 0.03,
               reflectivity: 1.0,
-              emissive: new THREE.Color("#7a3e0d"),
-              emissiveIntensity: 0.62,
+              emissive: new THREE.Color("#8a460f"),
+              emissiveIntensity: 0.72,
+              transparent: true,
+              opacity: 0,
             });
             patchLivingTRexMaterial(eyeMat, sharedUniforms);
             mesh.material = eyeMat;
@@ -135,6 +152,8 @@ export function TRexCreature({ stateRef }: TRexCreatureProps) {
           } else {
             const sourceMat = mesh.material as THREE.MeshStandardMaterial;
             const cloned = sourceMat.clone();
+            cloned.transparent = true;
+            cloned.opacity = 0;
             if (mesh.name.toLowerCase().includes("tooth")) {
               cloned.roughness = 0.26;
               cloned.metalness = 0.04;
@@ -154,6 +173,7 @@ export function TRexCreature({ stateRef }: TRexCreatureProps) {
         meshesRef.current = trackedMeshes;
         materialsRef.current = trackedMaterials;
         holder.add(root);
+        onLoadedRef.current?.(root);
       },
       undefined,
       () => {
@@ -189,16 +209,14 @@ export function TRexCreature({ stateRef }: TRexCreatureProps) {
 
     if (!rootRef.current) return;
 
-    const emerge = smoothstep(0.39, 0.5, p);
-    const fadeOut = smoothstep(0.84, 0.91, p);
-    const visibility = emerge * (1 - fadeOut);
+    // Materialize solid sculpted T-Rex smoothly right through the 28K-point stipple shell!
+    const solidify = smoothstep(0.62, 0.8, p);
+    rootRef.current.visible = solidify > 0.015;
 
-    rootRef.current.visible = visibility > 0.015;
+    applyTRexOpacity(materialsRef.current, solidify);
 
-    const stepZ = THREE.MathUtils.lerp(-2.6, 0.35, emerge);
     const breathY = calm ? 0 : Math.sin(state.elapsedTime * 1.18) * 0.02;
-
-    rootRef.current.position.set(0, -0.32 + breathY, stepZ);
+    rootRef.current.position.set(0, -0.85 + breathY, 0.35);
     rootRef.current.rotation.y = 0.24 + (calm ? 0 : state.smoothPointerX * 0.055);
     rootRef.current.scale.setScalar(1.42);
   });

@@ -1,14 +1,12 @@
 "use client";
 
-import { useRef, type RefObject } from "react";
+import { useCallback, useRef, useState, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { damp, smoothstep, type StoryControlState } from "@/lib/storyChapters";
-import { AncientBook } from "@/scene/book/AncientBook";
-import { ParticleField } from "@/scene/particles/ParticleField";
-import { PrehistoricForest } from "@/scene/world/PrehistoricForest";
+import { PopupBook } from "@/scene/book/PopupBook";
+import { ParticleUniverse } from "@/scene/particles/ParticleUniverse";
 import { TRexCreature } from "@/scene/creature/TRexCreature";
-import { FossilRemains } from "@/scene/world/FossilRemains";
 
 interface StorybookSceneProps {
   stateRef: RefObject<StoryControlState>;
@@ -22,47 +20,35 @@ interface CameraWaypoint {
 }
 
 const WAYPOINTS: ReadonlyArray<CameraWaypoint> = [
-  // CH.00 — Entire ancient folio hovering with breathing room inside darkness
-  { p: 0.0, pos: new THREE.Vector3(0.45, 0.25, 10.2), look: new THREE.Vector3(-0.08, 0.1, 0) },
-  // CH.00 -> CH.01 — Dive into opening spread as mossy forest rises
-  { p: 0.16, pos: new THREE.Vector3(-0.2, 2.2, 8.8), look: new THREE.Vector3(0, 0.55, -1.2) },
-  // CH.01 — Inside the lush prehistoric fern forest
-  { p: 0.24, pos: new THREE.Vector3(1.2, 1.35, 6.8), look: new THREE.Vector3(-0.2, 0.9, -2.0) },
-  // CH.02 — Low angle hovering cleanly over wet tridactyl footprints
-  { p: 0.37, pos: new THREE.Vector3(0.55, 1.35, 5.25), look: new THREE.Vector3(-0.05, -0.25, 2.15) },
-  // CH.03 — Regal hero reveal of full Tyrannosaurus rex emerging from mist
-  { p: 0.53, pos: new THREE.Vector3(4.2, 2.15, 8.85), look: new THREE.Vector3(0.2, 1.65, 0.5) },
-  // CH.04 — Dramatic side-profile close-up locked onto the glossy amber right eye
-  { p: 0.69, pos: new THREE.Vector3(3.65, 3.16, 4.35), look: new THREE.Vector3(1.02, 3.06, 3.72) },
-  // CH.05 — Pull back to frame T-Rex silhouette + blazing extinction comet
-  { p: 0.82, pos: new THREE.Vector3(2.8, 2.35, 9.8), look: new THREE.Vector3(-0.2, 2.0, -2.6) },
-  // CH.06 — Unobstructed overhead look at fossilized ribcage & jawbone
-  { p: 0.91, pos: new THREE.Vector3(0.8, 3.1, 4.9), look: new THREE.Vector3(0.0, -0.08, 0.35) },
-  // Closing cover
-  { p: 1.0, pos: new THREE.Vector3(0.35, 0.25, 10.2), look: new THREE.Vector3(0, 0.12, 0) },
+  // ACT I — Closed embossed leather folio suspended in pitch-black stipple night
+  { p: 0.0, pos: new THREE.Vector3(0.45, 0.35, 9.6), look: new THREE.Vector3(0.0, 0.25, 0) },
+  // ACT II — Elevated diorama view watching actual V-fold paper cutouts rise out of the spread
+  { p: 0.23, pos: new THREE.Vector3(-0.3, 3.25, 8.8), look: new THREE.Vector3(0.0, 0.15, -0.3) },
+  // ACT III — Dive forward into the 28K-point stipple-pointillist prehistoric forest + footprint path
+  { p: 0.42, pos: new THREE.Vector3(0.35, 2.2, 8.6), look: new THREE.Vector3(0.0, 0.9, -0.4) },
+  // ACT IV — Pulled-back three-quarter orbit framing ENTIRE 28K-point T-Rex silhouette cleanly
+  { p: 0.62, pos: new THREE.Vector3(5.6, 2.6, 10.6), look: new THREE.Vector3(0.0, 1.05, 0.3) },
+  // ACT V — Regal hero angle framing full solid living T-Rex atop the unfolded pop-up book
+  { p: 0.88, pos: new THREE.Vector3(4.8, 2.35, 10.8), look: new THREE.Vector3(0.0, 1.05, 0.3) },
+  { p: 1.0, pos: new THREE.Vector3(4.4, 2.3, 10.9), look: new THREE.Vector3(0.0, 1.05, 0.3) },
 ];
 
-export function StorybookScene({ stateRef, onFootstepThump }: StorybookSceneProps) {
+export function StorybookScene({ stateRef }: StorybookSceneProps) {
   const { camera, size } = useThree();
+  const [trexObject, setTrexObject] = useState<THREE.Object3D | null>(null);
   const bgRef = useRef<THREE.Color>(null);
   const fogRef = useRef<THREE.Fog>(null);
-  const keyLightRef = useRef<THREE.DirectionalLight>(null);
-  const rimLightRef = useRef<THREE.DirectionalLight>(null);
-  const hemiLightRef = useRef<THREE.HemisphereLight>(null);
 
   const scratchRef = useRef({
     pos: new THREE.Vector3(),
     look: new THREE.Vector3(),
-    bgDark: new THREE.Color("#090b08"),
-    bgForest: new THREE.Color("#131a11"),
-    bgExtinction: new THREE.Color("#2b150e"),
-    bgAsh: new THREE.Color("#141513"),
-    keyWarm: new THREE.Color("#f0be73"),
-    keyEmber: new THREE.Color("#ef723c"),
-    keyAsh: new THREE.Color("#cbc8be"),
-    rimCool: new THREE.Color("#8da38b"),
-    rimEmber: new THREE.Color("#c8582e"),
+    bgNight: new THREE.Color("#040504"),
+    bgForest: new THREE.Color("#070b07"),
   });
+
+  const handleModelLoaded = useCallback((root: THREE.Object3D) => {
+    setTrexObject(root);
+  }, []);
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
@@ -80,15 +66,8 @@ export function StorybookScene({ stateRef, onFootstepThump }: StorybookSceneProp
     state.lookCurrentY = damp(state.lookCurrentY, state.lookTargetY, 4.5, dt);
     state.pointerVelocity = damp(state.pointerVelocity, 0, 3.0, dt);
     state.roarPulse = damp(state.roarPulse, 0, 2.2, dt);
-    state.thumpPulse = damp(state.thumpPulse, 0, 1.4, dt);
 
     const p = state.scrollCurrent;
-
-    if (!calm && p > 0.28 && p < 0.44 && state.elapsedTime >= state.nextThumpTime) {
-      state.thumpPulse = 1;
-      state.nextThumpTime = state.elapsedTime + 2.8;
-      onFootstepThump();
-    }
 
     let a = WAYPOINTS[0];
     let b = WAYPOINTS[WAYPOINTS.length - 1];
@@ -106,16 +85,14 @@ export function StorybookScene({ stateRef, onFootstepThump }: StorybookSceneProp
 
     const aspect = size.height > 0 ? size.width / size.height : 1.6;
     if (aspect < 0.85) {
-      scratch.pos.z += 2.2;
-      scratch.pos.y += 0.35;
+      scratch.pos.z += 2.6;
+      scratch.pos.y += 0.45;
     }
 
-    const shake = calm ? 0 : state.thumpPulse * Math.sin(state.elapsedTime * 38) * 0.08;
-    const parallaxScale = calm ? 0 : 0.35;
-
+    const parallax = calm ? 0 : 0.4;
     camera.position.set(
-      scratch.pos.x + state.smoothPointerX * parallaxScale + state.lookCurrentX * 1.1,
-      scratch.pos.y - state.smoothPointerY * parallaxScale * 0.65 - state.lookCurrentY * 0.6 + shake,
+      scratch.pos.x + state.smoothPointerX * parallax + state.lookCurrentX * 1.4,
+      scratch.pos.y - state.smoothPointerY * parallax * 0.6 - state.lookCurrentY * 0.7,
       scratch.pos.z,
     );
     camera.lookAt(
@@ -124,85 +101,42 @@ export function StorybookScene({ stateRef, onFootstepThump }: StorybookSceneProp
       scratch.look.z,
     );
 
-    const forestMix = smoothstep(0.14, 0.28, p) * (1 - smoothstep(0.84, 0.94, p));
-    const extinctionMix = smoothstep(0.73, 0.83, p) * (1 - smoothstep(0.88, 0.95, p));
-    const ashMix = smoothstep(0.86, 0.95, p);
-
+    const forestMix = smoothstep(0.18, 0.42, p);
     if (bgRef.current) {
-      bgRef.current
-        .copy(scratch.bgDark)
-        .lerp(scratch.bgForest, forestMix)
-        .lerp(scratch.bgExtinction, extinctionMix)
-        .lerp(scratch.bgAsh, ashMix);
+      bgRef.current.copy(scratch.bgNight).lerp(scratch.bgForest, forestMix);
     }
-
     if (fogRef.current && bgRef.current) {
       fogRef.current.color.copy(bgRef.current);
-      fogRef.current.near = THREE.MathUtils.lerp(11, 5.5, forestMix);
-      fogRef.current.far = THREE.MathUtils.lerp(24, 17, forestMix);
-    }
-
-    if (keyLightRef.current) {
-      keyLightRef.current.color
-        .copy(scratch.keyWarm)
-        .lerp(scratch.keyEmber, extinctionMix)
-        .lerp(scratch.keyAsh, ashMix);
-      keyLightRef.current.intensity =
-        THREE.MathUtils.lerp(3.5, 4.2, extinctionMix) * (1 - ashMix * 0.3);
-    }
-
-    if (rimLightRef.current) {
-      rimLightRef.current.color
-        .copy(scratch.rimCool)
-        .lerp(scratch.rimEmber, extinctionMix);
-      rimLightRef.current.intensity = 2.2 + extinctionMix * 1.6;
-    }
-
-    if (hemiLightRef.current) {
-      hemiLightRef.current.intensity = 0.92 + forestMix * 0.3 - ashMix * 0.22;
     }
   });
 
   return (
     <>
-      <color ref={bgRef} attach="background" args={["#090b08"]} />
-      <fog ref={fogRef} attach="fog" args={["#090b08", 11, 24]} />
+      <color ref={bgRef} attach="background" args={["#040504"]} />
+      <fog ref={fogRef} attach="fog" args={["#040504", 12, 28]} />
 
-      <hemisphereLight ref={hemiLightRef} args={["#c8d4be", "#1c1810", 0.95]} />
+      <hemisphereLight args={["#c8d4be", "#1c1810", 0.92]} />
       <directionalLight
-        ref={keyLightRef}
-        position={[7.2, 7.8, 7.6]}
-        intensity={3.6}
+        position={[7.2, 8.2, 7.2]}
+        intensity={3.4}
         color="#f3c57a"
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-camera-near={1}
-        shadow-camera-far={24}
-        shadow-camera-left={-7}
-        shadow-camera-right={7}
-        shadow-camera-top={7}
-        shadow-camera-bottom={-7}
+        shadow-camera-far={26}
+        shadow-camera-left={-8}
+        shadow-camera-right={8}
+        shadow-camera-top={8}
+        shadow-camera-bottom={-8}
         shadow-bias={-0.0005}
       />
-      <directionalLight
-        ref={rimLightRef}
-        position={[-7.5, 4.8, -5.0]}
-        intensity={2.4}
-        color="#a4baa0"
-      />
-      {/* Warm sculptural fill positioned safely clear of T-Rex chest (no hotspot!) */}
-      <directionalLight
-        position={[5.5, 3.2, 6.5]}
-        intensity={1.5}
-        color="#e6b872"
-      />
+      <directionalLight position={[-7.5, 4.8, -5.0]} intensity={2.2} color="#92b09c" />
+      <directionalLight position={[5.5, 3.0, 6.2]} intensity={1.35} color="#e6b872" />
 
-      <AncientBook stateRef={stateRef} />
-      <PrehistoricForest stateRef={stateRef} />
-      <TRexCreature stateRef={stateRef} />
-      <FossilRemains stateRef={stateRef} />
-      <ParticleField stateRef={stateRef} />
+      <PopupBook stateRef={stateRef} />
+      <ParticleUniverse stateRef={stateRef} trexObject={trexObject} />
+      <TRexCreature stateRef={stateRef} onModelLoaded={handleModelLoaded} />
     </>
   );
 }
