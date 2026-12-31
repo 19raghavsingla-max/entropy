@@ -82,12 +82,18 @@ const VERTEX = /* glsl */ `
       }
     #endif
 
-    // Controlled waterfall filaments (still engraving when live == 0)
+    // Controlled continuous looping waterfall cascade (stays inside [1.72 .. -1.53] with smooth shelf z!)
     #ifdef IS_WATERFALL
       if (aTag > 0.5 && aTag < 1.5 && live > 0.01) {
-        float flow = fract(aPhase + uTime * 0.24 * live);
-        pos.y -= flow * 2.9;
-        alpha *= sin(flow * 3.14159);
+        float flow = fract(aPhase + uTime * 0.22 * live);
+        pos.y = 1.72 - flow * 3.25;
+        pos.z = -4.65 + flow * 0.56 + smoothstep(0.42, 0.52, flow) * 0.4;
+        float topLip = exp(-pow(flow / 0.06, 2.0)) * 0.35;
+        float botFoam = exp(-pow((flow - 0.96) / 0.08, 2.0)) * 0.42;
+        col = min(vec3(1.0), col + vec3(topLip + botFoam) * 0.35);
+        alpha *= 0.78 + 0.22 * sin(flow * 3.14159);
+      } else if (aTag > 2.5 && aTag < 3.5 && live > 0.01) {
+        pos.y += sin(uTime * 1.3 + aPhase * 6.28318) * 0.045 * live;
       }
     #endif
 

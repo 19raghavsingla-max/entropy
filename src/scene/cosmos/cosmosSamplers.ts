@@ -515,22 +515,18 @@ export function sampleWaterfallAndRiver(count: number): CosmosCloud {
       const stream = rand() < 0.62 ? 0 : 1;
       const cx = stream === 0 ? -0.32 : 0.64;
       const halfW = stream === 0 ? 0.52 : 0.32;
-      const drop = Math.pow(rand(), 0.86);
-      const stepOut = drop > 0.45 ? 0.4 : 0.0;
-      const spread = 1.0 + drop * 0.34;
+      const drop = rand();
+      const spread = 1.0 + drop * 0.24;
       const u = (rand() - 0.5) * 2.0 * (0.45 + 0.55 * Math.sqrt(rand()));
       const x = cx + u * halfW * spread;
       const y = 1.72 - drop * 3.25;
-      const foam =
-        Math.exp(-Math.pow((drop - 0.45) / 0.065, 2.0)) * 0.46 +
-        Math.exp(-Math.pow((drop - 0.96) / 0.09, 2.0)) * 0.64 +
-        Math.exp(-Math.pow(drop / 0.06, 2.0)) * 0.36;
+      // Uniform base turquoise (top lip & bottom foam brighten dynamically in shader — zero jumping T-cap!)
       put(
-        i, x, y, -4.65 + drop * 0.56 + stepOut + (rand() - 0.5) * 0.05,
-        Math.min(1, 0.34 + foam * 0.64),
-        Math.min(1, 0.74 + foam * 0.26),
-        Math.min(1, 0.94 + foam * 0.06),
-        1.04 + foam * 0.52 + rand() * 0.24, rand(), 1, P, C, S, Ph, T,
+        i, x, y, -4.65 + drop * 0.56 + THREE.MathUtils.smoothstep(drop, 0.42, 0.52) * 0.4 + (rand() - 0.5) * 0.04,
+        0.46 + rand() * 0.14,
+        0.82 + rand() * 0.12,
+        0.96,
+        1.18 + rand() * 0.36, drop, 1, P, C, S, Ph, T,
       );
     } else if (mode < 0.67) {
       const a = rand() * Math.PI * 2;
@@ -539,7 +535,7 @@ export function sampleWaterfallAndRiver(count: number): CosmosCloud {
       const y = -1.48 + Math.abs(Math.sin(a)) * r * 0.78;
       const z = -3.82 + Math.sin(a) * r * 1.02;
       const fade = 1 - r;
-      put(i, x, y, z, 0.46 + fade * 0.36, 0.78 + fade * 0.2, 0.9 + fade * 0.1, 0.98 + fade * 0.55, rand(), 1, P, C, S, Ph, T);
+      put(i, x, y, z, 0.52 + fade * 0.36, 0.82 + fade * 0.18, 0.92 + fade * 0.08, 1.08 + fade * 0.52, rand(), 3, P, C, S, Ph, T);
     } else {
       const z = -3.8 + rand() * 11.2;
       const t = (z + 3.8) / 11.2;

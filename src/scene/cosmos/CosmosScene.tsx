@@ -144,11 +144,11 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
       water: createCosmosMaterial({
         isWaterfall: true,
         blending: THREE.NormalBlending,
-        baseOpacity: 0.72,
-        minPointSize: 1.05,
-        maxPointSize: 2.8,
-        sizeScale: 10.2,
-        glow: 0.18,
+        baseOpacity: 0.94,
+        minPointSize: 1.25,
+        maxPointSize: 3.1,
+        sizeScale: 10.8,
+        glow: 0.24,
       }),
       tracks: createCosmosMaterial({
         blending: THREE.NormalBlending,
@@ -345,7 +345,7 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
 
     const eyeOp = 1 - smoothstep(0.08, 0.15, p);
     const worldOp = smoothstep(0.11, 0.18, p) * (1 - smoothstep(0.24, 0.29, p));
-    const waterOp = worldOp * 0.86;
+    const waterOp = worldOp * 0.98;
     const trackOp = smoothstep(0.26, 0.31, p) * (1 - smoothstep(0.38, 0.43, p));
     // Surround strictly visible on Chapter 03 ("THE KING") so it frames without touching 04 close-up!
     const kingSurroundOp = smoothstep(0.39, 0.44, p) * (1 - smoothstep(0.52, 0.58, p));
