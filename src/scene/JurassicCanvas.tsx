@@ -57,7 +57,7 @@ export function JurassicCanvas({
       >
         <Canvas
           dpr={[1, dpr]}
-          camera={{ fov: 44, near: 0.1, far: 64, position: [0.0, 2.2, 11.4] }}
+          camera={{ fov: 44, near: 0.1, far: 64, position: [0.0, 0.0, 8.6] }}
           gl={{
             antialias: true,
             alpha: false,

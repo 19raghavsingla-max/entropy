@@ -8,7 +8,6 @@ import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import {
   COSMOS_CHAPTERS,
   getCosmosChapterIndex,
-  type AnatomyRegion,
   type CosmosReflectionEntry,
 } from "@/lib/cosmosChapters";
 import { useStoryController } from "@/scene/interactions/useStoryController";
@@ -22,16 +21,9 @@ const DynamicCosmosCanvas = dynamic(
   () => import("@/scene/JurassicCanvas").then((mod) => mod.JurassicCanvas),
   {
     ssr: false,
-    loading: () => <div className="h-full w-full bg-[#030204]" />,
+    loading: () => <div className="h-full w-full bg-[#030504]" />,
   },
 );
-
-const ANATOMY_OPTIONS: ReadonlyArray<{ id: AnatomyRegion; label: string; note: string }> = [
-  { id: "all", label: "Full Form", note: "240,000 volumetric rim-lit points." },
-  { id: "skull", label: "Skull & Jaws", note: "50–60 serrated teeth and binocular orbits." },
-  { id: "torso", label: "Spine & Ribcage", note: "Deep barrel chest balancing a ~12 m predator." },
-  { id: "limbs", label: "Limbs & Tail", note: "Rigid tail counterbalancing powerful hind limbs." },
-];
 
 function loadSavedReflections(): CosmosReflectionEntry[] {
   if (typeof window === "undefined") return [];
@@ -53,11 +45,10 @@ export function CosmosExperience() {
   const reducedMotion = usePrefersReducedMotion();
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [activeChapter, setActiveChapter] = useState(0);
-  const [anatomy, setAnatomy] = useState<AnatomyRegion>("all");
 
   const [rating, setRating] = useState<number>(0);
   const [visitorName, setVisitorName] = useState("");
-  const [favoriteChapter, setFavoriteChapter] = useState("03 — The Giants");
+  const [favoriteChapter, setFavoriteChapter] = useState("00 — The Eye");
   const [reviewMessage, setReviewMessage] = useState("");
   const [formError, setFormError] = useState("");
   const [savedEntries, setSavedEntries] = useState<CosmosReflectionEntry[]>([]);
@@ -97,11 +88,6 @@ export function CosmosExperience() {
     audioRef.current?.playFootstepThud();
   }, []);
 
-  const handleAnatomySelect = (region: AnatomyRegion) => {
-    setAnatomy(region);
-    stateRef.current.anatomyFocus = region;
-  };
-
   const handleStarHover = (star: number) => {
     stateRef.current.hoveredRating = star;
   };
@@ -109,22 +95,22 @@ export function CosmosExperience() {
   const handleStarSelect = (star: number) => {
     setRating(star);
     stateRef.current.selectedRating = star;
-    stateRef.current.starBurstPulse = 1.15;
+    stateRef.current.starBurstPulse = 1.0;
     setFormError("");
   };
 
   const handleReflectionSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (rating === 0) {
-      setFormError("Select a star rating to record your reflection.");
+      setFormError("Please select a rating from 1 to 5.");
       return;
     }
     if (!visitorName.trim()) {
-      setFormError("Enter your name.");
+      setFormError("Please enter your name.");
       return;
     }
     if (reviewMessage.trim().length < 6) {
-      setFormError("Write a brief reflection (at least 6 characters).");
+      setFormError("Please write a brief reflection (at least 6 characters).");
       return;
     }
 
@@ -144,10 +130,10 @@ export function CosmosExperience() {
       setSubmittedEntry(entry);
       setFormError("");
       stateRef.current.reviewSubmitted = true;
-      stateRef.current.starBurstPulse = 1.65;
+      stateRef.current.starBurstPulse = 1.4;
       audioRef.current?.playPageTurn();
     } catch {
-      setFormError("Unable to save to browser localStorage. Check storage permissions.");
+      setFormError("Unable to save to browser localStorage.");
     }
   };
 
@@ -160,7 +146,7 @@ export function CosmosExperience() {
         trigger: container,
         start: "top top",
         end: "bottom bottom",
-        scrub: 0.35,
+        scrub: 0.4,
         onUpdate: (self) => {
           const p = self.progress;
           stateRef.current.scrollTarget = p;
@@ -184,38 +170,33 @@ export function CosmosExperience() {
   }, [stateRef]);
 
   const chapter = COSMOS_CHAPTERS[activeChapter] ?? COSMOS_CHAPTERS[0];
-  const isGenesis = activeChapter === 0;
+  const isEye = activeChapter === 0;
   const isReflection = activeChapter === 7;
-  const activeAnatomyNote = ANATOMY_OPTIONS.find((o) => o.id === anatomy)?.note ?? "";
 
   return (
-    <div ref={containerRef} className="relative h-[860vh] w-full bg-[#030204]">
-      {/* Minimal pure-cinema header */}
+    <div ref={containerRef} className="relative h-[860vh] w-full bg-[#030504]">
+      {/* Restrained editorial header */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-[var(--z-header)] flex items-center justify-between px-[var(--gutter-x)] pt-[calc(var(--gutter-y)+env(safe-area-inset-top))]">
         <span
           translate="no"
-          className={`font-serif text-[16px] font-medium tracking-[0.28em] text-[var(--bone-ivory)]/82 uppercase transition-opacity duration-500 ${
-            isGenesis ? "opacity-0" : "opacity-100"
-          }`}
+          className="font-serif text-[19px] font-semibold tracking-[0.2em] text-[#f4ecda] uppercase"
         >
           ENTROPY
         </span>
 
-        <div className="flex items-center gap-5">
-          {!isGenesis ? (
-            <span className="hidden font-mono text-[10px] tracking-[0.22em] text-[var(--parchment-cream)]/60 uppercase sm:inline">
-              {chapter.code} / 07
-            </span>
-          ) : null}
+        <div className="flex items-center gap-6">
+          <span className="hidden font-mono text-[11px] font-medium tracking-[0.16em] text-[#e8dcc2]/75 uppercase sm:inline">
+            {chapter.code} / 07
+          </span>
           <button
             type="button"
             onClick={handleSoundToggle}
             aria-pressed={soundEnabled}
-            className="pointer-events-auto flex items-center gap-2 font-mono text-[10px] tracking-[0.24em] text-[var(--parchment-cream)]/78 uppercase transition-colors hover:text-[var(--amber-bright)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--amber-bright)]"
+            className="pointer-events-auto flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.16em] text-[#f0e5ce]/90 uppercase transition-colors hover:text-[#f5cf72] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5cf72]"
           >
             <span
               className="block h-1.5 w-1.5 rounded-full transition-colors"
-              style={{ backgroundColor: soundEnabled ? chapter.accentHex : "rgba(255,255,255,0.28)" }}
+              style={{ backgroundColor: soundEnabled ? chapter.accentHex : "rgba(255,255,255,0.35)" }}
               aria-hidden="true"
             />
             <span>{soundEnabled ? "Sound On" : "Sound Off"}</span>
@@ -227,7 +208,7 @@ export function CosmosExperience() {
         <div
           className="absolute inset-0 z-[var(--z-scene)]"
           onClick={() => {
-            if (activeChapter === 3) {
+            if (activeChapter === 3 || activeChapter === 4) {
               stateRef.current.roarPulse = 1.0;
               audioRef.current?.playPredatorBreath();
             }
@@ -242,117 +223,87 @@ export function CosmosExperience() {
           />
         </div>
 
-        {/* 00 — GENESIS */}
-        {isGenesis ? (
-          <div className="pointer-events-none absolute inset-0 z-[var(--z-content)] flex flex-col items-center justify-between px-6 py-[clamp(3.2rem,12vh,6rem)] text-center">
-            <div className="mt-4">
-              <p className="font-mono text-[10px] tracking-[0.38em] text-[#e6b85c]/80 uppercase">
-                00 — {chapter.meta}
-              </p>
-              <h1 className="mt-3 font-serif text-[clamp(3.2rem,8.4vw,7rem)] leading-[0.92] font-normal tracking-[0.28em] text-[#f5ecd6] [text-shadow:0_0_40px_rgba(230,184,92,0.3)] uppercase">
-                ENTROPY
-              </h1>
-              <p className="mx-auto mt-4 max-w-[44ch] text-[clamp(0.84rem,1.15vw,0.98rem)] leading-[1.6] font-light text-[#e8dcc2]/80">
-                {chapter.subtitle}
-              </p>
-            </div>
-
-            <div className="flex flex-col items-center gap-3 pb-2">
-              <p className="rounded-full bg-black/55 px-4 py-1 font-mono text-[10px] tracking-[0.34em] text-[#f2e2bc]/90 uppercase">
-                Scroll to Enter
-              </p>
-              <div className="h-8 w-px bg-gradient-to-b from-[#e6b85c]/75 to-transparent" aria-hidden="true" />
-            </div>
-          </div>
-        ) : null}
-
-        {/* 01–06 — Full-Viewport Chapter Typography */}
-        {!isGenesis && !isReflection ? (
+        {/* Protective editorial gradient scrim ensuring WCAG AAA text contrast across EVERY chapter */}
+        {!isReflection ? (
           <>
             <div
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-scrim)] h-[40vh]"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-scrim)] h-[52vh]"
               style={{
                 background:
-                  "linear-gradient(0deg, rgba(3,2,4,0.84) 0%, rgba(3,2,4,0.36) 50%, rgba(3,2,4,0) 100%)",
+                  "linear-gradient(0deg, rgba(3,5,4,0.92) 0%, rgba(3,5,4,0.68) 42%, rgba(3,5,4,0.22) 74%, rgba(3,5,4,0) 100%)",
               }}
               aria-hidden="true"
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-content)] px-[var(--gutter-x)] pb-[calc(clamp(2rem,4.5vh,3.1rem)+env(safe-area-inset-bottom))]">
-              <div className="max-w-[540px]">
-                <p
-                  className="mb-1.5 font-mono text-[10px] tracking-[0.26em] uppercase transition-colors duration-500"
-                  style={{ color: chapter.accentHex }}
-                >
-                  {chapter.code} — {chapter.meta}
-                </p>
-                <h1 className="font-serif text-[clamp(2.2rem,5.4vw,4.35rem)] leading-[0.95] font-normal tracking-[-0.015em] text-[#f3ead8] [text-wrap:balance]">
-                  {chapter.index === 6 ? <span className="italic">{chapter.title}</span> : chapter.title}
-                </h1>
-                <div
-                  className="my-2.5 h-px w-10 transition-colors duration-500"
-                  style={{ backgroundColor: chapter.accentHex }}
-                  aria-hidden="true"
-                />
-                <p className="max-w-[44ch] text-[clamp(0.84rem,1.08vw,0.94rem)] leading-[1.58] font-light text-[#e5dac2]/84">
-                  {chapter.subtitle}
-                </p>
+            <div
+              key={chapter.id}
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-content)] px-[var(--gutter-x)] pb-[calc(clamp(2.2rem,5vh,3.8rem)+env(safe-area-inset-bottom))]"
+            >
+              <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+                {/* Monumental readable display title with intentional line breaks */}
+                <div className="max-w-[660px]">
+                  <p
+                    className="mb-3 font-mono text-[12px] font-medium tracking-[0.18em] uppercase"
+                    style={{ color: chapter.accentHex }}
+                  >
+                    {chapter.code} — {chapter.meta}
+                  </p>
+                  <h1 className="font-serif text-[clamp(2.75rem,6.2vw,5.4rem)] leading-[0.94] font-medium tracking-[-0.02em] text-[#f5eedd]">
+                    {chapter.titleLines.map((line, i) => (
+                      <span
+                        key={line}
+                        className={`block ${i === 1 ? "italic text-[#efe2c2]" : ""}`}
+                      >
+                        {line}
+                      </span>
+                    ))}
+                  </h1>
+                </div>
 
-                {activeChapter === 4 ? (
-                  <div className="pointer-events-auto mt-3.5 space-y-1.5">
-                    <div className="flex flex-wrap gap-2" role="group" aria-label="Anatomical layer selector">
-                      {ANATOMY_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => handleAnatomySelect(opt.id)}
-                          aria-pressed={anatomy === opt.id}
-                          className={`border px-2.5 py-1 font-mono text-[10px] tracking-[0.16em] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber-bright)] ${
-                            anatomy === opt.id
-                              ? "border-[#ffc252] bg-[#ffc252]/18 text-[#ffc252]"
-                              : "border-white/20 bg-black/30 text-[#e5dac2]/80 hover:border-white/40"
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                    <p className="font-mono text-[10px] tracking-[0.1em] text-[#d6be92]/80">
-                      {activeAnatomyNote}
+                {/* High-contrast comfortable reading block (15–17px, generous line-height!) */}
+                <div className="max-w-[42ch] border-l border-[#f5eedd]/25 pl-5 md:mb-2">
+                  <p className="text-[clamp(0.95rem,1.2vw,1.08rem)] leading-[1.65] font-normal text-[#f2ead8]">
+                    {chapter.subtitle}
+                  </p>
+                  {isEye ? (
+                    <p className="mt-3 font-mono text-[11px] font-medium tracking-[0.16em] text-[#e6a945] uppercase">
+                      Move pointer to shift gaze · Scroll to enter
                     </p>
-                  </div>
-                ) : null}
+                  ) : activeChapter === 3 || activeChapter === 4 ? (
+                    <p className="mt-3 font-mono text-[11px] font-medium tracking-[0.16em] text-[#e6a945] uppercase">
+                      Click to provoke exhale
+                    </p>
+                  ) : null}
+                </div>
               </div>
             </div>
           </>
-        ) : null}
-
-        {/* 07 — REFLECTION (Integrated into the serene starlight mirror arena; real localStorage persistence) */}
-        {isReflection ? (
+        ) : (
+          /* 07 — REFLECTION (Calm, readable, localStorage-persisted!) */
           <div className="pointer-events-none absolute inset-0 z-[var(--z-content)] flex items-center justify-center px-5 pt-24 pb-10">
             <div
-              className="pointer-events-auto w-full max-w-[460px] px-4 py-5 text-[#f4ebd6]"
+              className="pointer-events-auto w-full max-w-[480px] rounded-[2px] px-6 py-7 text-[#f5eedd]"
               style={{
                 background:
-                  "radial-gradient(ellipse at center, rgba(6,5,10,0.68) 0%, rgba(6,5,10,0.32) 60%, rgba(6,5,10,0) 85%)",
+                  "radial-gradient(ellipse at center, rgba(6,5,8,0.88) 0%, rgba(6,5,8,0.68) 65%, rgba(6,5,8,0) 95%)",
               }}
             >
               {submittedEntry ? (
-                <div className="space-y-3 text-center">
-                  <p className="font-mono text-[10px] tracking-[0.3em] text-[#ffd875] uppercase">
+                <div className="space-y-4 text-center">
+                  <p className="font-mono text-[11px] font-medium tracking-[0.2em] text-[#f5cf72] uppercase">
                     Saved in Browser · {savedEntries.length} Local{" "}
                     {savedEntries.length === 1 ? "Entry" : "Entries"}
                   </p>
-                  <h2 className="font-serif text-[clamp(1.8rem,3.6vw,2.5rem)] leading-tight italic">
-                    Thank You, {submittedEntry.name}.
+                  <h2 className="font-serif text-[clamp(2rem,4vw,2.7rem)] leading-tight font-medium italic">
+                    Thank you, {submittedEntry.name}.
                   </h2>
-                  <p className="font-mono text-[10px] tracking-[0.2em] text-[#e6d09c]/85 uppercase">
+                  <p className="font-mono text-[11px] tracking-[0.14em] text-[#ebd9ad] uppercase">
                     {submittedEntry.rating} / 5 Stars · {submittedEntry.favoriteChapter}
                   </p>
-                  <p className="mx-auto max-w-[36ch] text-[13px] leading-[1.6] text-[#ece2c8]/84">
+                  <p className="mx-auto max-w-[38ch] text-[15px] leading-[1.65] text-[#f2ead8]">
                     “{submittedEntry.message}”
                   </p>
-                  <p className="pt-1 font-mono text-[9px] tracking-[0.16em] text-[#cdb889]/65 uppercase">
-                    Persisted in localStorage · no remote server connected
+                  <p className="font-mono text-[11px] text-[#cbb88d]">
+                    Stored locally in localStorage — no remote server connected.
                   </p>
                   <button
                     type="button"
@@ -363,24 +314,24 @@ export function CosmosExperience() {
                       setRating(0);
                       stateRef.current.selectedRating = 0;
                     }}
-                    className="mt-2 border border-[#ffd875]/55 px-5 py-1.5 font-mono text-[10px] tracking-[0.22em] text-[#f5e6c4] uppercase transition-colors hover:bg-[#ffd875]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd875]"
+                    className="mt-2 border border-[#f5cf72]/70 px-6 py-2 font-mono text-[11px] font-medium tracking-[0.18em] text-[#f5eedd] uppercase transition-colors hover:bg-[#f5cf72]/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5cf72]"
                   >
                     Write Another
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleReflectionSubmit} noValidate className="space-y-3.5">
+                <form onSubmit={handleReflectionSubmit} noValidate className="space-y-4">
                   <div className="text-center">
-                    <p className="font-mono text-[10px] tracking-[0.3em] text-[#ffd875]/85 uppercase">
+                    <p className="font-mono text-[11px] font-medium tracking-[0.2em] text-[#f5cf72] uppercase">
                       07 — Reflection
                     </p>
-                    <h2 className="mt-1 font-serif text-[clamp(1.5rem,3vw,2.15rem)] leading-[1.08] font-normal tracking-[0.1em] text-[#f5ecd6] uppercase">
-                      What Lingers From Deep Time
+                    <h2 className="mt-1.5 font-serif text-[clamp(1.85rem,3.4vw,2.45rem)] leading-[1.08] font-medium text-[#f5eedd]">
+                      Leave Your Mark.
                     </h2>
                   </div>
 
-                  <fieldset className="flex items-center justify-center gap-3">
-                    <legend className="sr-only">Five-star rating</legend>
+                  <fieldset className="flex items-center justify-center gap-3 pt-1">
+                    <legend className="sr-only">Rating from 1 to 5 stars</legend>
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
@@ -392,10 +343,10 @@ export function CosmosExperience() {
                         onClick={() => handleStarSelect(star)}
                         aria-label={`Rate ${star} out of 5 stars`}
                         aria-pressed={rating >= star}
-                        className={`h-8 w-8 font-mono text-[12px] leading-none transition-transform duration-150 hover:scale-125 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd875] ${
+                        className={`h-9 w-9 rounded-full border font-mono text-[13px] font-medium transition-transform duration-150 hover:scale-110 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5cf72] ${
                           rating >= star
-                            ? "rounded-full border border-[#ffd875] bg-[#ffd875]/20 text-[#ffd875]"
-                            : "rounded-full border border-[#e6d09c]/35 text-[#e6d09c]/65 hover:border-[#ffd875]/70"
+                            ? "border-[#f5cf72] bg-[#f5cf72]/25 text-[#f5cf72]"
+                            : "border-[#f0e5ce]/35 text-[#f0e5ce]/75 hover:border-[#f5cf72]"
                         }`}
                       >
                         {star}
@@ -403,39 +354,45 @@ export function CosmosExperience() {
                     ))}
                   </fieldset>
 
-                  <div className="space-y-2.5">
+                  <div className="space-y-3">
                     <label className="block">
-                      <span className="sr-only">Your Name</span>
+                      <span className="mb-1 block font-mono text-[11px] tracking-[0.12em] text-[#e5d5b0] uppercase">
+                        Name
+                      </span>
                       <input
                         type="text"
                         value={visitorName}
                         onChange={(e) => setVisitorName(e.target.value)}
                         autoComplete="name"
-                        placeholder="Your Name"
-                        className="w-full border-b border-[#e6b85c]/45 bg-transparent py-1.5 text-[13px] text-[#f5ebd4] placeholder:text-[#d8c49a]/55 focus:border-[#ffd875] focus:outline-none"
+                        placeholder="Your name"
+                        className="w-full border-b border-[#e6b85c]/55 bg-transparent py-2 text-[15px] text-[#f5eedd] placeholder:text-[#c7b793]/60 focus:border-[#f5cf72] focus:outline-none"
                       />
                     </label>
 
                     <label className="block">
-                      <span className="sr-only">Written Review</span>
+                      <span className="mb-1 block font-mono text-[11px] tracking-[0.12em] text-[#e5d5b0] uppercase">
+                        Reflection
+                      </span>
                       <textarea
                         rows={2}
                         value={reviewMessage}
                         onChange={(e) => setReviewMessage(e.target.value)}
-                        placeholder="Write your reflection…"
-                        className="w-full resize-none border-b border-[#e6b85c]/45 bg-transparent py-1.5 text-[13px] text-[#f5ebd4] placeholder:text-[#d8c49a]/55 focus:border-[#ffd875] focus:outline-none"
+                        placeholder="What lingered from your passage?"
+                        className="w-full resize-none border-b border-[#e6b85c]/55 bg-transparent py-2 text-[15px] text-[#f5eedd] placeholder:text-[#c7b793]/60 focus:border-[#f5cf72] focus:outline-none"
                       />
                     </label>
 
                     <label className="block">
-                      <span className="sr-only">Favourite Chapter</span>
+                      <span className="mb-1 block font-mono text-[11px] tracking-[0.12em] text-[#e5d5b0] uppercase">
+                        Favourite Chapter
+                      </span>
                       <select
                         value={favoriteChapter}
                         onChange={(e) => setFavoriteChapter(e.target.value)}
-                        className="w-full border-b border-[#e6b85c]/45 bg-[#08060c]/80 py-1.5 text-[12px] text-[#eddcb7] focus:border-[#ffd875] focus:outline-none"
+                        className="w-full border-b border-[#e6b85c]/55 bg-[#08070a] py-2 text-[14px] text-[#f2e8d2] focus:border-[#f5cf72] focus:outline-none"
                       >
                         {COSMOS_CHAPTERS.slice(0, 7).map((ch) => (
-                          <option key={ch.id} value={`${ch.code} — ${ch.title}`} className="bg-[#08060c]">
+                          <option key={ch.id} value={`${ch.code} — ${ch.title}`} className="bg-[#08070a]">
                             {ch.code} — {ch.title}
                           </option>
                         ))}
@@ -444,19 +401,19 @@ export function CosmosExperience() {
                   </div>
 
                   {formError ? (
-                    <p role="alert" className="text-center font-mono text-[10px] text-[#ff9174]">
+                    <p role="alert" className="text-center text-[13px] font-medium text-[#ff9174]">
                       {formError}
                     </p>
                   ) : null}
 
-                  <div className="pt-1 text-center">
+                  <div className="pt-2 text-center">
                     <button
                       type="submit"
-                      className="border border-[#ffd875]/75 bg-transparent px-8 py-2 font-mono text-[10px] tracking-[0.28em] text-[#f5e6c4] uppercase transition-[background-color,transform] duration-150 hover:bg-[#ffd875]/20 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd875]"
+                      className="border border-[#f5cf72]/80 bg-[#f5cf72]/12 px-9 py-2.5 font-mono text-[11px] font-medium tracking-[0.2em] text-[#f5eedd] uppercase transition-colors hover:bg-[#f5cf72]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5cf72]"
                     >
                       Save Reflection
                     </button>
-                    <p className="mt-2 font-mono text-[9px] tracking-[0.16em] text-[#e0cca0]/75 uppercase">
+                    <p className="mt-2 font-mono text-[11px] text-[#d6c59e]">
                       Saved locally in browser · no remote backend
                       {savedEntries.length > 0 ? ` · ${savedEntries.length} saved` : ""}
                     </p>
@@ -465,11 +422,11 @@ export function CosmosExperience() {
               )}
             </div>
           </div>
-        ) : null}
+        )}
 
         {/* Hairline scroll progress thread */}
         <div
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-header)] h-[2px] bg-white/10"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-header)] h-[2px] bg-white/12"
           aria-hidden="true"
         >
           <span
