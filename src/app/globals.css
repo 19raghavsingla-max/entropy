@@ -2,16 +2,16 @@
 @import "../styles/tokens.css";
 
 @theme inline {
-  --color-background: var(--earth-abyss);
+  --color-background: var(--void-cosmic);
   --color-foreground: var(--bone-ivory);
-  --font-serif: var(--font-serif);
-  --font-sans: var(--font-display);
-  --font-mono: var(--font-mono);
+  --font-serif: var(--font-cinzel), "Cinzel", Georgia, serif;
+  --font-sans: var(--font-newsreader), "Newsreader", Georgia, serif;
+  --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
 }
 
 html {
   color-scheme: dark;
-  background-color: var(--earth-abyss);
+  background-color: var(--void-cosmic);
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
 }
@@ -22,39 +22,14 @@ html {
   }
 }
 
-@media (pointer: fine) {
-  html {
-    overscroll-behavior: none;
-  }
-}
-
 body {
-  background-color: var(--earth-abyss);
+  background-color: var(--void-cosmic);
   color: var(--bone-ivory);
-  font-family: var(--font-display);
+  font-family: var(--font-newsreader), "Newsreader", Georgia, serif;
   touch-action: manipulation;
 }
 
 ::selection {
-  background-color: var(--amber-glow);
-  color: var(--earth-abyss);
-}
-
-@keyframes entropy-scroll-sweep {
-  0% {
-    transform: translateY(-100%);
-  }
-  100% {
-    transform: translateY(200%);
-  }
-}
-
-.entropy-scroll-tick {
-  animation: entropy-scroll-sweep 2.4s var(--ease-architectural) infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .entropy-scroll-tick {
-    animation: none;
-  }
+  background-color: var(--gold-antique);
+  color: var(--void-cosmic);
 }

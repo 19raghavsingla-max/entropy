@@ -21,7 +21,7 @@ const DynamicCosmosCanvas = dynamic(
   () => import("@/scene/JurassicCanvas").then((mod) => mod.JurassicCanvas),
   {
     ssr: false,
-    loading: () => <div className="h-full w-full bg-[#030504]" />,
+    loading: () => <div className="h-full w-full bg-[#030403]" />,
   },
 );
 
@@ -44,6 +44,8 @@ export function CosmosExperience() {
 
   const reducedMotion = usePrefersReducedMotion();
   const [soundEnabled, setSoundEnabled] = useState(false);
+  // STILL BY DEFAULT — zero automatic particle motion, 100% Ultra density preserved!
+  const [motionPaused, setMotionPaused] = useState(true);
   const [activeChapter, setActiveChapter] = useState(0);
 
   const [rating, setRating] = useState<number>(0);
@@ -68,11 +70,15 @@ export function CosmosExperience() {
   }, []);
 
   const noop = useCallback(() => {}, []);
+  const handleMotionToggle = useCallback(() => {
+    setMotionPaused((prev) => !prev);
+  }, []);
+
   const { stateRef, startDrag, endDrag, handlePointerLeave } = useStoryController({
     reducedMotion,
-    motionPaused: false,
+    motionPaused,
     soundEnabled,
-    onPauseToggle: noop,
+    onPauseToggle: handleMotionToggle,
     onReset: noop,
   });
 
@@ -102,15 +108,15 @@ export function CosmosExperience() {
   const handleReflectionSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (rating === 0) {
-      setFormError("Please select a rating from 1 to 5.");
+      setFormError("Select a rating from 1 to 5.");
       return;
     }
     if (!visitorName.trim()) {
-      setFormError("Please enter your name.");
+      setFormError("Enter your name.");
       return;
     }
     if (reviewMessage.trim().length < 6) {
-      setFormError("Please write a brief reflection (at least 6 characters).");
+      setFormError("Write at least 6 characters.");
       return;
     }
 
@@ -170,29 +176,173 @@ export function CosmosExperience() {
   }, [stateRef]);
 
   const chapter = COSMOS_CHAPTERS[activeChapter] ?? COSMOS_CHAPTERS[0];
-  const isEye = activeChapter === 0;
-  const isReflection = activeChapter === 7;
+
+  // Bespoke per-chapter editorial composition (ZERO recycled templates!)
+  const renderChapterTypography = () => {
+    switch (chapter.index) {
+      case 0:
+        // 00 — THE EYE: Monumental lower-left carved Cinzel mark + terse dread line bottom-right
+        return (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-content)] px-[var(--gutter-x)] pb-[calc(clamp(1.8rem,4vh,3.2rem)+env(safe-area-inset-bottom))]">
+            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+              <h1 className="font-serif text-[clamp(3.2rem,8.8vw,8.2rem)] leading-[0.82] font-semibold tracking-[0.04em] text-[#f4ecda] [text-shadow:0_6px_36px_rgba(0,0,0,0.9)] uppercase">
+                ENTROPY
+              </h1>
+              <div className="max-w-[44ch] text-left md:text-right">
+                <p className="font-sans text-[clamp(1rem,1.4vw,1.22rem)] leading-[1.5] italic text-[#f2e8d0] md:whitespace-nowrap">
+                  It saw you before you reached the clearing.
+                </p>
+                <p className="mt-2 font-mono text-[11px] tracking-[0.16em] text-[#e6a945] uppercase">
+                  Move pointer · Scroll to enter
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 1:
+        // 01 — THE LOST WORLD: Lower-center editorial band so BOTH conifer colonnades stay symmetric & unobstructed
+        return (
+          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(clamp(1.8rem,4vh,3rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] px-[var(--gutter-x)] text-center">
+            <p className="font-mono text-[11px] tracking-[0.22em] text-[#44c97e] uppercase">
+              01 · Floodplain Canopy
+            </p>
+            <h1 className="mt-1.5 font-serif text-[clamp(2rem,4.2vw,3.3rem)] leading-[1.0] font-medium text-[#f4ecda]">
+              The Lost World
+            </h1>
+            <p className="mx-auto mt-2.5 max-w-[52ch] font-sans text-[16px] leading-[1.55] text-[#ebe3cf]">
+              {chapter.subtitle}
+            </p>
+          </div>
+        );
+
+      case 2:
+        // 02 — FOOTPRINTS: Split horizon baseline across topographic grid
+        return (
+          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(clamp(2.2rem,5vh,3.8rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] px-[var(--gutter-x)]">
+            <div className="grid grid-cols-1 items-end gap-4 border-t border-[#e09242]/45 pt-4 md:grid-cols-12">
+              <div className="md:col-span-6">
+                <p className="font-mono text-[11px] tracking-[0.2em] text-[#e09242] uppercase">
+                  02 · Trace Fossils
+                </p>
+                <h1 className="mt-1 font-serif text-[clamp(2.2rem,4.8vw,4rem)] leading-[0.95] font-medium text-[#f5eedd]">
+                  Weight Upon Earth
+                </h1>
+              </div>
+              <div className="md:col-span-6 md:pl-8">
+                <p className="max-w-[44ch] font-sans text-[16px] leading-[1.6] text-[#f0e6d0]">
+                  {chapter.subtitle}
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+
+      case 3:
+        // 03 — THE KING: Monumental bottom-right anchor flanking left-facing T-Rex
+        return (
+          <div className="pointer-events-none absolute right-[var(--gutter-x)] bottom-[calc(clamp(2.2rem,5vh,3.8rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] max-w-[460px] text-right">
+            <p className="font-mono text-[11px] tracking-[0.2em] text-[#e35c36] uppercase">
+              03 · Tyrannosaurus Rex
+            </p>
+            <h1 className="mt-1.5 font-serif text-[clamp(2.6rem,5.6vw,4.8rem)] leading-[0.9] font-semibold tracking-[0.02em] text-[#f5eedd]">
+              The King
+            </h1>
+            <p className="ml-auto mt-3 max-w-[40ch] font-sans text-[16px] leading-[1.6] text-[#efe5d0]">
+              {chapter.subtitle}
+            </p>
+          </div>
+        );
+
+      case 4:
+        // 04 — THE HUNT: Tight cinematic letterbox band beneath snarling close-up jaws
+        return (
+          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(clamp(2rem,4.5vh,3.2rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] px-[var(--gutter-x)]">
+            <div className="flex flex-col gap-3 md:flex-row md:items-baseline md:justify-between">
+              <h1 className="font-serif text-[clamp(2rem,4.4vw,3.6rem)] leading-[1.0] font-medium tracking-[0.02em] text-[#f5eedd]">
+                Within Striking Distance
+              </h1>
+              <p className="max-w-[42ch] font-sans text-[16px] leading-[1.6] text-[#f2ead8]">
+                {chapter.subtitle}{" "}
+                <span className="font-mono text-[11px] text-[#f2ae42] uppercase">
+                  [Click to provoke exhale]
+                </span>
+              </p>
+            </div>
+          </div>
+        );
+
+      case 5:
+        // 05 — EXTINCTION: Lower-left editorial anchor opposite upper-right meteor trajectory
+        return (
+          <div className="pointer-events-none absolute left-[var(--gutter-x)] bottom-[calc(clamp(2.2rem,5vh,3.6rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] max-w-[480px] text-left">
+            <p className="font-mono text-[11px] tracking-[0.24em] text-[#e062a5] uppercase">
+              05 · 66 Million Years Ago
+            </p>
+            <h1 className="mt-2 font-serif text-[clamp(2.2rem,4.6vw,3.9rem)] leading-[0.96] font-semibold text-[#f5eedd]">
+              The Sky Turns to Ash
+            </h1>
+            <p className="mt-3 max-w-[42ch] font-sans text-[16px] leading-[1.6] text-[#efe3ce]">
+              {chapter.subtitle}
+            </p>
+          </div>
+        );
+
+      case 6:
+        // 06 — WHAT REMAINS: Museum-catalogue specimen placard across bottom strata
+        return (
+          <div className="pointer-events-none absolute inset-x-0 bottom-[calc(clamp(2rem,4.5vh,3.4rem)+env(safe-area-inset-bottom))] z-[var(--z-content)] px-[var(--gutter-x)]">
+            <div className="flex flex-col justify-between gap-4 border-t border-[#efe5d1]/30 pt-4 md:flex-row md:items-end">
+              <div>
+                <p className="font-mono text-[11px] tracking-[0.2em] text-[#efe5d1]/75 uppercase">
+                  Specimen Plate · Fossil Record
+                </p>
+                <h1 className="mt-1 font-serif text-[clamp(2rem,4.2vw,3.3rem)] leading-[1.0] font-medium text-[#f5eedd]">
+                  Stone Keeps the Record
+                </h1>
+              </div>
+              <p className="max-w-[44ch] font-sans text-[16px] leading-[1.6] text-[#ebe2ce]">
+                {chapter.subtitle}
+              </p>
+            </div>
+          </div>
+        );
+
+      default:
+        return null;
+    }
+  };
+
+  const isReflection = chapter.index === 7;
 
   return (
-    <div ref={containerRef} className="relative h-[860vh] w-full bg-[#030504]">
-      {/* Restrained editorial header */}
+    <div ref={containerRef} className="relative h-[860vh] w-full bg-[#030403]">
+      {/* Restrained header with explicit Still / Alive particle motion toggle */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-[var(--z-header)] flex items-center justify-between px-[var(--gutter-x)] pt-[calc(var(--gutter-y)+env(safe-area-inset-top))]">
         <span
           translate="no"
-          className="font-serif text-[19px] font-semibold tracking-[0.2em] text-[#f4ecda] uppercase"
+          className={`font-serif text-[16px] font-semibold tracking-[0.24em] text-[#f4ecda] uppercase transition-opacity duration-300 ${
+            chapter.index === 0 ? "opacity-0" : "opacity-100"
+          }`}
         >
           ENTROPY
         </span>
 
-        <div className="flex items-center gap-6">
-          <span className="hidden font-mono text-[11px] font-medium tracking-[0.16em] text-[#e8dcc2]/75 uppercase sm:inline">
-            {chapter.code} / 07
-          </span>
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={handleMotionToggle}
+            aria-pressed={!motionPaused}
+            className="pointer-events-auto font-mono text-[11px] tracking-[0.16em] text-[#f0e5ce]/85 uppercase transition-colors hover:text-[#f5cf72] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5cf72]"
+          >
+            {motionPaused ? "Motion: Still" : "Motion: Live"}
+          </button>
+
           <button
             type="button"
             onClick={handleSoundToggle}
             aria-pressed={soundEnabled}
-            className="pointer-events-auto flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.16em] text-[#f0e5ce]/90 uppercase transition-colors hover:text-[#f5cf72] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5cf72]"
+            className="pointer-events-auto flex items-center gap-2 font-mono text-[11px] tracking-[0.16em] text-[#f0e5ce]/90 uppercase transition-colors hover:text-[#f5cf72] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5cf72]"
           >
             <span
               className="block h-1.5 w-1.5 rounded-full transition-colors"
@@ -223,62 +373,22 @@ export function CosmosExperience() {
           />
         </div>
 
-        {/* Protective editorial gradient scrim ensuring WCAG AAA text contrast across EVERY chapter */}
+        {/* Soft protective edge scrim for readable narrative without hiding art */}
         {!isReflection ? (
-          <>
-            <div
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-scrim)] h-[52vh]"
-              style={{
-                background:
-                  "linear-gradient(0deg, rgba(3,5,4,0.92) 0%, rgba(3,5,4,0.68) 42%, rgba(3,5,4,0.22) 74%, rgba(3,5,4,0) 100%)",
-              }}
-              aria-hidden="true"
-            />
-            <div
-              key={chapter.id}
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-content)] px-[var(--gutter-x)] pb-[calc(clamp(2.2rem,5vh,3.8rem)+env(safe-area-inset-bottom))]"
-            >
-              <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-                {/* Monumental readable display title with intentional line breaks */}
-                <div className="max-w-[660px]">
-                  <p
-                    className="mb-3 font-mono text-[12px] font-medium tracking-[0.18em] uppercase"
-                    style={{ color: chapter.accentHex }}
-                  >
-                    {chapter.code} — {chapter.meta}
-                  </p>
-                  <h1 className="font-serif text-[clamp(2.75rem,6.2vw,5.4rem)] leading-[0.94] font-medium tracking-[-0.02em] text-[#f5eedd]">
-                    {chapter.titleLines.map((line, i) => (
-                      <span
-                        key={line}
-                        className={`block ${i === 1 ? "italic text-[#efe2c2]" : ""}`}
-                      >
-                        {line}
-                      </span>
-                    ))}
-                  </h1>
-                </div>
+          <div
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-[var(--z-scrim)] h-[36vh]"
+            style={{
+              background:
+                "linear-gradient(0deg, rgba(3,4,3,0.9) 0%, rgba(3,4,3,0.48) 52%, rgba(3,4,3,0) 100%)",
+            }}
+            aria-hidden="true"
+          />
+        ) : null}
 
-                {/* High-contrast comfortable reading block (15–17px, generous line-height!) */}
-                <div className="max-w-[42ch] border-l border-[#f5eedd]/25 pl-5 md:mb-2">
-                  <p className="text-[clamp(0.95rem,1.2vw,1.08rem)] leading-[1.65] font-normal text-[#f2ead8]">
-                    {chapter.subtitle}
-                  </p>
-                  {isEye ? (
-                    <p className="mt-3 font-mono text-[11px] font-medium tracking-[0.16em] text-[#e6a945] uppercase">
-                      Move pointer to shift gaze · Scroll to enter
-                    </p>
-                  ) : activeChapter === 3 || activeChapter === 4 ? (
-                    <p className="mt-3 font-mono text-[11px] font-medium tracking-[0.16em] text-[#e6a945] uppercase">
-                      Click to provoke exhale
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-          </>
-        ) : (
-          /* 07 — REFLECTION (Calm, readable, localStorage-persisted!) */
+        {renderChapterTypography()}
+
+        {/* 07 — REFLECTION (Calm centered archive with real localStorage persistence) */}
+        {isReflection ? (
           <div className="pointer-events-none absolute inset-0 z-[var(--z-content)] flex items-center justify-center px-5 pt-24 pb-10">
             <div
               className="pointer-events-auto w-full max-w-[480px] rounded-[2px] px-6 py-7 text-[#f5eedd]"
@@ -293,13 +403,13 @@ export function CosmosExperience() {
                     Saved in Browser · {savedEntries.length} Local{" "}
                     {savedEntries.length === 1 ? "Entry" : "Entries"}
                   </p>
-                  <h2 className="font-serif text-[clamp(2rem,4vw,2.7rem)] leading-tight font-medium italic">
+                  <h2 className="font-serif text-[clamp(2rem,4vw,2.6rem)] leading-tight font-medium">
                     Thank you, {submittedEntry.name}.
                   </h2>
                   <p className="font-mono text-[11px] tracking-[0.14em] text-[#ebd9ad] uppercase">
                     {submittedEntry.rating} / 5 Stars · {submittedEntry.favoriteChapter}
                   </p>
-                  <p className="mx-auto max-w-[38ch] text-[15px] leading-[1.65] text-[#f2ead8]">
+                  <p className="mx-auto max-w-[38ch] font-sans text-[16px] leading-[1.6] italic text-[#f2ead8]">
                     “{submittedEntry.message}”
                   </p>
                   <p className="font-mono text-[11px] text-[#cbb88d]">
@@ -322,11 +432,11 @@ export function CosmosExperience() {
               ) : (
                 <form onSubmit={handleReflectionSubmit} noValidate className="space-y-4">
                   <div className="text-center">
-                    <p className="font-mono text-[11px] font-medium tracking-[0.2em] text-[#f5cf72] uppercase">
-                      07 — Reflection
+                    <p className="font-mono text-[11px] tracking-[0.2em] text-[#f5cf72] uppercase">
+                      07 · Archive
                     </p>
-                    <h2 className="mt-1.5 font-serif text-[clamp(1.85rem,3.4vw,2.45rem)] leading-[1.08] font-medium text-[#f5eedd]">
-                      Leave Your Mark.
+                    <h2 className="mt-1.5 font-serif text-[clamp(1.8rem,3.4vw,2.35rem)] leading-[1.08] font-medium text-[#f5eedd]">
+                      Leave Your Mark
                     </h2>
                   </div>
 
@@ -365,7 +475,7 @@ export function CosmosExperience() {
                         onChange={(e) => setVisitorName(e.target.value)}
                         autoComplete="name"
                         placeholder="Your name"
-                        className="w-full border-b border-[#e6b85c]/55 bg-transparent py-2 text-[15px] text-[#f5eedd] placeholder:text-[#c7b793]/60 focus:border-[#f5cf72] focus:outline-none"
+                        className="w-full border-b border-[#e6b85c]/55 bg-transparent py-2 font-sans text-[16px] text-[#f5eedd] placeholder:text-[#c7b793]/60 focus:border-[#f5cf72] focus:outline-none"
                       />
                     </label>
 
@@ -378,7 +488,7 @@ export function CosmosExperience() {
                         value={reviewMessage}
                         onChange={(e) => setReviewMessage(e.target.value)}
                         placeholder="What lingered from your passage?"
-                        className="w-full resize-none border-b border-[#e6b85c]/55 bg-transparent py-2 text-[15px] text-[#f5eedd] placeholder:text-[#c7b793]/60 focus:border-[#f5cf72] focus:outline-none"
+                        className="w-full resize-none border-b border-[#e6b85c]/55 bg-transparent py-2 font-sans text-[16px] text-[#f5eedd] placeholder:text-[#c7b793]/60 focus:border-[#f5cf72] focus:outline-none"
                       />
                     </label>
 
@@ -389,7 +499,7 @@ export function CosmosExperience() {
                       <select
                         value={favoriteChapter}
                         onChange={(e) => setFavoriteChapter(e.target.value)}
-                        className="w-full border-b border-[#e6b85c]/55 bg-[#08070a] py-2 text-[14px] text-[#f2e8d2] focus:border-[#f5cf72] focus:outline-none"
+                        className="w-full border-b border-[#e6b85c]/55 bg-[#08070a] py-2 font-sans text-[15px] text-[#f2e8d2] focus:border-[#f5cf72] focus:outline-none"
                       >
                         {COSMOS_CHAPTERS.slice(0, 7).map((ch) => (
                           <option key={ch.id} value={`${ch.code} — ${ch.title}`} className="bg-[#08070a]">
@@ -422,9 +532,8 @@ export function CosmosExperience() {
               )}
             </div>
           </div>
-        )}
+        ) : null}
 
-        {/* Hairline scroll progress thread */}
         <div
           className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-header)] h-[2px] bg-white/12"
           aria-hidden="true"

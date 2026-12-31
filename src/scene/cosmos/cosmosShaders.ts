@@ -15,6 +15,13 @@ export interface CosmosShaderOptions {
   isReflection?: boolean;
 }
 
+/**
+ * Precision static-by-default particle shader.
+ * Separate controls for:
+ *  - Population / distribution (always 100% intact even when uLiveMotion == 0.0!)
+ *  - Automatic positional motion (uLiveMotion == 0.0 by default — museum-still precision!)
+ *  - Purposeful user interaction (uPointer eye gaze lock, uRoar exhale, uStarBurst!)
+ */
 const VERTEX = /* glsl */ `
   attribute vec3 aColor;
   attribute float aSize;
@@ -23,8 +30,7 @@ const VERTEX = /* glsl */ `
 
   uniform float uTime;
   uniform float uOpacity;
-  uniform float uPointerStrength;
-  uniform float uCalm;
+  uniform float uLiveMotion;
   uniform float uPixelRatio;
   uniform float uMinSize;
   uniform float uMaxSize;
@@ -41,103 +47,81 @@ const VERTEX = /* glsl */ `
   varying float vAlpha;
 
   void main() {
-    float alive = 1.0 - uCalm;
+    float live = uLiveMotion;
     vec3 pos = position;
     vec3 col = aColor;
     float alpha = uOpacity;
     float sizeMul = 1.0;
 
-    // 00 — THE EYE: almost completely still, terrifyingly alive!
-    // Tag: 0=scaled hide/brow, 1=iris filaments, 2=slit pupil rim, 3=specular catchlight, 4=eyelid wet rim
+    // 00 — THE EYE: Rock-solid terrifying close-up; only narrow pupil tracks pointer gaze!
     #ifdef IS_EYE
-      float breath = sin(uTime * 0.85) * 0.022 * alive;
+      float breath = sin(uTime * 0.85) * 0.018 * live;
       if (aTag < 0.5 || aTag > 3.5) {
-        // Subtle heavy breathing swell in surrounding reptilian hide & eyelids
-        pos.y *= 1.0 + breath * 1.1;
+        pos.y *= 1.0 + breath;
       } else if (aTag > 0.5 && aTag < 2.5) {
-        // Subtle menacing micro-gaze tracking toward the visitor's pointer!
-        pos.x += uPointer.x * 0.28;
-        pos.y += uPointer.y * 0.14;
-        // Restrained sinister iris constriction/dilation pulse
-        float dilate = 1.0 + sin(uTime * 1.1) * 0.024 * alive;
+        // Purposeful restrained gaze tracking toward visitor pointer
+        pos.x += uPointer.x * 0.22;
+        pos.y += uPointer.y * 0.11;
         if (aTag > 1.5) {
+          float dilate = 1.0 + sin(uTime * 1.1) * 0.02 * live;
           pos.x *= dilate;
-          col *= 1.08 + 0.16 * sin(uTime * 1.6) * alive;
-        } else {
-          float irisPulse = 0.94 + 0.14 * sin(uTime * 1.1 - length(pos.xy) * 2.2) * alive;
-          col *= irisPulse;
+          col *= 1.05 + 0.12 * sin(uTime * 1.4) * live;
         }
       } else if (aTag > 2.5 && aTag < 3.5) {
-        // Crisp glossy wet catchlight shifting slightly opposite gaze for depth
-        pos.x += uPointer.x * 0.12;
-        pos.y += uPointer.y * 0.06;
-        sizeMul = 1.25;
-        col *= 1.12;
+        pos.x += uPointer.x * 0.1;
+        pos.y += uPointer.y * 0.05;
+        sizeMul = 1.24;
       }
     #endif
 
-    // 01 — Symmetrical precision forest: gentle canopy breath only (no wild scattering!)
+    // 01 — LOST WORLD: Completely still by default; gentle canopy swell only if user enables Live Motion
     #ifdef IS_WORLD
       if (aTag < 0.5) {
         float canopy = smoothstep(0.0, 4.5, pos.y + 1.4);
-        pos.x += sin(uTime * 0.42 + pos.y * 0.35 + pos.z * 0.25) * 0.028 * canopy * alive;
-      } else if (aTag > 2.5 && aTag < 3.5) {
-        float wingDist = abs(pos.x);
-        pos.y += sin(uTime * 2.2 + aPhase * 4.0) * 0.06 * clamp(wingDist * 0.2, 0.0, 1.0) * alive;
+        pos.x += sin(uTime * 0.42 + pos.y * 0.35 + pos.z * 0.25) * 0.026 * canopy * live;
       }
     #endif
 
-    // Orderly slow vertical waterfall filaments
+    // Controlled waterfall filaments (still engraving when live == 0)
     #ifdef IS_WATERFALL
-      if (aTag > 0.5 && aTag < 1.5) {
-        float flow = fract(aPhase + uTime * 0.26 * alive);
+      if (aTag > 0.5 && aTag < 1.5 && live > 0.01) {
+        float flow = fract(aPhase + uTime * 0.24 * live);
         pos.y -= flow * 2.9;
         alpha *= sin(flow * 3.14159);
-      } else if (aTag > 1.5) {
-        pos.y += sin(pos.x * 1.6 + uTime * 0.95 * alive) * 0.012;
       }
     #endif
 
-    // 03 & 04 — Preserved Eco-quality crisp volumetric T-Rex (stable, intact, intimidating!)
+    // 03 & 04 — Preserved Eco-quality crisp volumetric T-Rex (intact, zero scatter!)
     #ifdef IS_CREATURE
       float isBody = step(0.5, aTag) * (1.0 - step(5.5, aTag));
       if (isBody > 0.5) {
-        // Subtle heavy ribcage breathing
         float chest = exp(-pow((pos.z - 0.8) / 1.6, 2.0)) * smoothstep(0.0, 1.85, pos.y);
-        float breath = sin(uTime * 1.05) * 0.026 * alive;
-        pos.x *= 1.0 + breath * chest;
-        pos.y += breath * chest * 0.35;
+        pos.x *= 1.0 + sin(uTime * 1.05) * 0.024 * chest * live;
 
-        // Restrained tail balance sway
         float tail = smoothstep(-0.4, -5.0, pos.z);
-        pos.x += sin(uTime * 0.68 - pos.z * 0.5) * 0.1 * tail * alive;
+        pos.x += sin(uTime * 0.65 - pos.z * 0.5) * 0.09 * tail * live;
 
-        // Subtle stalking gaze toward pointer
-        float head = smoothstep(1.9, 4.4, pos.z) * smoothstep(0.75, 2.2, pos.y);
-        pos.x += uPointer.x * 0.16 * head;
-        pos.y += uPointer.y * 0.08 * head;
-
-        // Controlled jaw exhale/roar
+        // Provoked jaw exhale (only on click!)
         float jaw = smoothstep(2.95, 4.35, pos.z) * (1.0 - smoothstep(1.38, 1.78, pos.y));
-        pos.y -= (0.04 + 0.03 * sin(uTime * 1.05) * alive + uRoar * 0.32) * jaw;
+        pos.y -= uRoar * 0.34 * jaw;
 
         if (aTag > 1.5 && aTag < 2.5) {
-          sizeMul = 1.48 + 0.14 * sin(uTime * 2.2) * alive;
-          col *= 1.24 + uRoar * 0.25;
+          sizeMul = 1.44 + uRoar * 0.16;
+          col *= 1.2 + uRoar * 0.28;
         }
       }
     #endif
 
-    // 05 — Controlled plunging meteor arc
+    // 05 — EXTINCTION: Static crisp trajectory unless Live Motion toggled on
     #ifdef IS_METEOR
-      if (aTag > 0.5 && aTag < 1.5) {
-        float streak = fract(aPhase + uTime * 0.18 * alive);
+      if (aTag > 0.5 && aTag < 1.5 && live > 0.01) {
+        float streak = fract(aPhase + uTime * 0.16 * live);
         pos += vec3(streak * 1.8, streak * 1.3, -streak * 0.4);
         alpha *= 1.0 - streak * 0.85;
       }
     #endif
 
-    // 07 — Calm concentric ripples & 5 interactive 3D golden stars
+    // 07 — REFLECTION: 5 crisp interactive stars respond directly to user hover/click
     #ifdef IS_REFLECTION
       if (aTag >= 10.5 && aTag <= 15.5) {
         float starIdx = aTag - 10.0;
@@ -145,17 +129,15 @@ const VERTEX = /* glsl */ `
         float isHoverStar = step(starIdx, uHoveredRating + 0.01) * step(0.5, uHoveredRating);
         float litAmt = max(isLitStar, isHoverStar * 0.78);
         col = mix(vec3(0.48, 0.38, 0.22), vec3(1.0, 0.88, 0.46), litAmt);
-        sizeMul = mix(0.95, 1.42 + 0.12 * sin(uTime * 2.4 + starIdx), litAmt);
-        alpha *= mix(0.62, 1.15, litAmt);
-        float burst = uStarBurst * (0.08 + fract(aPhase * 13.0) * 0.14);
+        sizeMul = mix(0.95, 1.42, litAmt);
+        alpha *= mix(0.62, 1.18, litAmt);
+        float burst = uStarBurst * (0.06 + fract(aPhase * 13.0) * 0.12);
         pos += vec3(cos(aPhase * 6.28318), sin(aPhase * 6.28318), 0.0) * burst * isLitStar;
-      } else if (aTag > 1.5 && aTag < 2.5) {
-        pos.y += sin(length(pos.xz) * 1.6 - uTime * 0.75 * alive) * 0.018;
       }
     #endif
 
-    // Minimal deliberate luminosity wave (keeps compositions razor-stable even when idle!)
-    float lumWave = 0.94 + 0.08 * sin(pos.x * 0.45 - uTime * 0.75 + aPhase * 4.0) * alive;
+    // Subtle light pulse only when live motion enabled (ZERO automatic flicker at rest!)
+    float lumWave = 1.0 + 0.06 * sin(pos.x * 0.45 - uTime * 0.75 + aPhase * 4.0) * live;
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPos;
@@ -163,7 +145,7 @@ const VERTEX = /* glsl */ `
     float depthScale = uSizeScale / max(1.5, -mvPos.z);
     gl_PointSize = clamp(aSize * depthScale * sizeMul * uPixelRatio, uMinSize, uMaxSize);
 
-    float distFade = smoothstep(46.0, 4.5, -mvPos.z);
+    float distFade = smoothstep(46.0, 4.2, -mvPos.z);
     vColor = mix(col, uTint, uTintMix) * lumWave;
     vAlpha = clamp(alpha * distFade, 0.0, 1.0);
   }
@@ -203,15 +185,14 @@ export function createCosmosMaterial(opts: CosmosShaderOptions = {}): THREE.Shad
     uniforms: {
       uTime: { value: 0 },
       uOpacity: { value: opts.baseOpacity ?? 0.96 },
-      uPointerStrength: { value: 0.15 },
-      uCalm: { value: 0 },
+      uLiveMotion: { value: 0.0 }, // STILL by default!
       uPixelRatio: {
         value: typeof window === "undefined" ? 1 : Math.min(window.devicePixelRatio || 1, 1.5),
       },
       uMinSize: { value: opts.minPointSize ?? 1.1 },
-      uMaxSize: { value: opts.maxPointSize ?? 3.4 },
+      uMaxSize: { value: opts.maxPointSize ?? 3.6 },
       uSizeScale: { value: opts.sizeScale ?? 11.4 },
-      uGlow: { value: opts.glow ?? 0.12 },
+      uGlow: { value: opts.glow ?? 0.14 },
       uRoar: { value: 0 },
       uStarBurst: { value: 0 },
       uSelectedRating: { value: 0 },

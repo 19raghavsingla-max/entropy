@@ -29,19 +29,19 @@ interface CameraStop {
 }
 
 const STOPS: ReadonlyArray<CameraStop> = [
-  // 00 — THE EYE: Symmetrical extreme close-up predator eye emerging from darkness
-  { p: 0.0, pos: new THREE.Vector3(0.0, 0.0, 8.6), look: new THREE.Vector3(0.0, -0.05, 0.0) },
-  // 01 — THE LOST WORLD: Symmetrical conifer colonnade + central waterfall corridor
+  // 00 — THE EYE: Aggressive asymmetric close-up staring straight at the visitor
+  { p: 0.0, pos: new THREE.Vector3(0.15, 0.08, 7.6), look: new THREE.Vector3(0.38, 0.14, 0.0) },
+  // 01 — THE LOST WORLD: Symmetrical conifer colonnade & central corridor
   { p: 0.2, pos: new THREE.Vector3(0.0, 1.35, 10.6), look: new THREE.Vector3(0.0, 0.8, -0.9) },
-  // 02 — FOOTPRINTS: Topographic contour grid + 3 crisp theropod tracks
+  // 02 — FOOTPRINTS: Dense topographic contour engraving + 3 crisp theropod tracks
   { p: 0.33, pos: new THREE.Vector3(0.45, 4.3, 7.6), look: new THREE.Vector3(-0.35, -0.85, -0.2) },
-  // 03 — THE KING: Preserved Eco-quality crisp volumetric T-Rex in full hero profile
+  // 03 — THE KING: Full Ultra 260K crisp volumetric T-Rex in hero profile
   { p: 0.47, pos: new THREE.Vector3(12.2, 1.65, -0.45), look: new THREE.Vector3(0.0, 0.25, -0.05) },
-  // 04 — THE HUNT: Intimidating close-up predator head, amber eye & jaws (intact, NO explosion!)
-  { p: 0.62, pos: new THREE.Vector3(7.1, 1.55, 2.75), look: new THREE.Vector3(0.85, 1.15, 3.65) },
-  // 05 — EXTINCTION: Precision meteor trajectory, concentric shockwave rings & ember strata
+  // 04 — THE HUNT: Tight side-profile close-up keeping a single fierce amber eye in view
+  { p: 0.62, pos: new THREE.Vector3(7.4, 1.42, 2.05), look: new THREE.Vector3(0.75, 1.15, 3.6) },
+  // 05 — EXTINCTION: Precision meteor trajectory & 4 concentric shockwave rings
   { p: 0.75, pos: new THREE.Vector3(-0.4, 1.4, 11.4), look: new THREE.Vector3(0.4, 1.1, -1.8) },
-  // 06 — WHAT REMAINS: Museum-specimen fossil skeleton on horizontal sedimentary strata
+  // 06 — WHAT REMAINS: Museum-specimen fossil skeleton & sediment strata
   { p: 0.87, pos: new THREE.Vector3(0.0, 1.55, 8.9), look: new THREE.Vector3(0.0, -0.25, 0.0) },
   // 07 — REFLECTION: Calm symmetrical concentric ripples & 5 interactive 3D stars
   { p: 0.98, pos: new THREE.Vector3(0.0, 0.25, 9.2), look: new THREE.Vector3(0.0, 0.2, 0.0) },
@@ -50,13 +50,13 @@ const STOPS: ReadonlyArray<CameraStop> = [
 function updateMat(
   mat: THREE.ShaderMaterial,
   time: number,
-  calm: number,
+  liveMotion: number,
   px: number,
   py: number,
   opacity: number,
 ): void {
   mat.uniforms.uTime.value = time;
-  mat.uniforms.uCalm.value = calm;
+  mat.uniforms.uLiveMotion.value = liveMotion;
   mat.uniforms.uPointer.value.set(px, py);
   mat.uniforms.uOpacity.value = opacity;
 }
@@ -90,17 +90,18 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
   const [trexGeo, setTrexGeo] = useState<THREE.BufferGeometry | null>(null);
   const [fossilGlbGeo, setFossilGlbGeo] = useState<THREE.BufferGeometry | null>(null);
 
-  // Precision-placed surface budgets (preserved Eco-quality clarity — ZERO wasted noise!)
+  // RESTORED FULL ULTRA DENSITY: 1,230,000 pooled GPU points desktop / 566,000 mobile!
+  // Zero particles are removed when positional motion is stopped.
   const layers = useMemo(() => {
     const mobile = typeof window !== "undefined" && window.innerWidth < 768;
-    const eyeC = mobile ? 90000 : 160000;
-    const worldC = mobile ? 90000 : 160000;
-    const waterC = mobile ? 20000 : 40000;
-    const trackC = mobile ? 50000 : 100000;
-    const trexC = mobile ? 72000 : 110000;
-    const meteorC = mobile ? 45000 : 90000;
-    const fossilC = mobile ? 44000 : 80000;
-    const refC = mobile ? 24000 : 50000;
+    const eyeC = mobile ? 110000 : 240000;
+    const worldC = mobile ? 100000 : 220000;
+    const waterC = mobile ? 24000 : 60000;
+    const trackC = mobile ? 60000 : 140000;
+    const trexC = mobile ? 120000 : 260000;
+    const meteorC = mobile ? 56000 : 120000;
+    const fossilC = mobile ? 50000 : 110000;
+    const refC = mobile ? 40000 : 80000;
     return {
       mobile,
       pooledTotal: eyeC + worldC + waterC + trackC + trexC + meteorC + fossilC + refC,
@@ -123,9 +124,9 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
         blending: THREE.NormalBlending,
         baseOpacity: 0.99,
         minPointSize: 1.35,
-        maxPointSize: 3.9,
+        maxPointSize: 4.0,
         sizeScale: 11.4,
-        glow: 0.16,
+        glow: 0.14,
       }),
       world: createCosmosMaterial({
         isWorld: true,
@@ -157,9 +158,9 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
         isCreature: true,
         blending: THREE.NormalBlending,
         baseOpacity: 0.98,
-        minPointSize: 1.1,
-        maxPointSize: 3.0,
-        sizeScale: 10.8,
+        minPointSize: 1.0,
+        maxPointSize: 2.8,
+        sizeScale: 10.4,
         glow: 0.12,
       }),
       meteor: createCosmosMaterial({
@@ -234,7 +235,7 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
     pos: new THREE.Vector3(),
     look: new THREE.Vector3(),
     offset: new THREE.Vector3(),
-    c0: new THREE.Color("#030504"),
+    c0: new THREE.Color("#030403"),
     c1: new THREE.Color("#040b07"),
     c2: new THREE.Color("#0d0703"),
     c3: new THREE.Color("#090404"),
@@ -242,14 +243,13 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
     c5: new THREE.Color("#1f0816"),
     c6: new THREE.Color("#0a0c0e"),
     c7: new THREE.Color("#050406"),
-    tintCrimson: new THREE.Color("#b33d22"),
   });
 
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const state = stateRef.current;
-    const calm = state.reducedMotion || state.motionPaused;
-    const calmVal = calm ? 1 : 0;
+    // STILL by default! Only live when user explicitly enables Motion: Alive (and not reducedMotion).
+    const liveMotion = state.reducedMotion || state.motionPaused ? 0 : 1;
 
     const fpsState = fpsRef.current;
     fpsState.frames += 1;
@@ -260,9 +260,9 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
       fpsState.acc = 0;
     }
 
-    if (!calm) state.elapsedTime += dt;
+    if (liveMotion > 0) state.elapsedTime += dt;
 
-    state.scrollCurrent = damp(state.scrollCurrent, state.scrollTarget, 4.0, dt);
+    state.scrollCurrent = damp(state.scrollCurrent, state.scrollTarget, 4.2, dt);
     state.smoothPointerX = damp(state.smoothPointerX, state.pointerX, 3.6, dt);
     state.smoothPointerY = damp(state.smoothPointerY, state.pointerY, 3.6, dt);
     state.lookCurrentX = damp(state.lookCurrentX, state.lookTargetX, 4.0, dt);
@@ -276,7 +276,7 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
     const px = state.smoothPointerX;
     const py = state.smoothPointerY;
 
-    if (!calm && p > 0.27 && p < 0.4 && t >= state.nextThumpTime) {
+    if (liveMotion > 0 && p > 0.27 && p < 0.4 && t >= state.nextThumpTime) {
       state.thumpPulse = 1;
       state.nextThumpTime = t + 3.2;
       onFootstepThump();
@@ -303,13 +303,13 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
       s.pos.copy(s.look).add(s.offset);
     }
 
-    // Restrained camera drift (compositions remain rock-steady even when idle!)
-    const parallax = calm ? 0 : p < 0.13 ? 0.12 : 0.22;
-    const shake = calm ? 0 : state.thumpPulse * Math.sin(t * 28) * 0.04;
+    // Rock-solid camera at rest (zero unwanted idle drift!)
+    const parallax = p < 0.13 ? 0.08 : 0.14;
+    const shake = liveMotion > 0 ? state.thumpPulse * Math.sin(t * 28) * 0.04 : 0;
 
     camera.position.set(
       s.pos.x + px * parallax + state.lookCurrentX * 0.9,
-      s.pos.y - py * parallax * 0.5 - state.lookCurrentY * 0.45 + shake,
+      s.pos.y - py * parallax * 0.45 - state.lookCurrentY * 0.45 + shake,
       s.pos.z,
     );
     camera.lookAt(s.look.x + state.lookCurrentX * 0.25, s.look.y - state.lookCurrentY * 0.16, s.look.z);
@@ -330,28 +330,25 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
     const M = matsRef.current;
     if (!M) return;
 
-    // Controlled cross-dissolves (NO chaotic explosions!)
-    const eyeOp = 1 - smoothstep(0.08, 0.16, p);
-    const wLost = smoothstep(0.1, 0.19, p) * (1 - smoothstep(0.24, 0.3, p));
-    const worldOp = wLost;
-    const waterOp = wLost * 0.82;
-    const trackOp = smoothstep(0.24, 0.31, p) * (1 - smoothstep(0.38, 0.44, p));
-    const rexOp = smoothstep(0.37, 0.44, p) * (1 - smoothstep(0.67, 0.74, p));
-    const meteorOp = smoothstep(0.67, 0.73, p) * (1 - smoothstep(0.79, 0.85, p));
-    const fossilOp = smoothstep(0.8, 0.86, p) * (1 - smoothstep(0.89, 0.93, p));
-    const refOp = smoothstep(0.9, 0.96, p);
+    const eyeOp = 1 - smoothstep(0.08, 0.15, p);
+    const worldOp = smoothstep(0.11, 0.18, p) * (1 - smoothstep(0.24, 0.29, p));
+    const waterOp = worldOp * 0.86;
+    const trackOp = smoothstep(0.26, 0.31, p) * (1 - smoothstep(0.38, 0.43, p));
+    // Clean fade-out well before Chapter 05 midpoint so T-Rex never bleeds onto the meteor!
+    const rexOp = smoothstep(0.39, 0.44, p) * (1 - smoothstep(0.645, 0.695, p));
+    const meteorOp = smoothstep(0.685, 0.725, p) * (1 - smoothstep(0.785, 0.825, p));
+    const fossilOp = smoothstep(0.815, 0.855, p) * (1 - smoothstep(0.895, 0.93, p));
+    const refOp = smoothstep(0.92, 0.96, p);
 
-    updateMat(M.eye, t, calmVal, px, py, eyeOp * 0.98);
-    updateMat(M.world, t, calmVal, px, py, worldOp * 0.96);
-    M.world.uniforms.uTint.value.copy(s.tintCrimson);
-    M.world.uniforms.uTintMix.value = 0.0;
-    updateMat(M.water, t, calmVal, px, py, waterOp);
-    updateMat(M.tracks, t, calmVal, px, py, trackOp * 0.96);
-    updateMat(M.trex, t, calmVal, px, py, rexOp * 0.98);
+    updateMat(M.eye, t, liveMotion, px, py, eyeOp * 0.99);
+    updateMat(M.world, t, liveMotion, px, py, worldOp * 0.96);
+    updateMat(M.water, t, liveMotion, px, py, waterOp);
+    updateMat(M.tracks, t, liveMotion, px, py, trackOp * 0.96);
+    updateMat(M.trex, t, liveMotion, px, py, rexOp * 0.98);
     M.trex.uniforms.uRoar.value = state.roarPulse;
-    updateMat(M.meteor, t, calmVal, px, py, meteorOp * 0.8);
-    updateMat(M.fossil, t, calmVal, px, py, fossilOp * 0.98);
-    updateMat(M.reflection, t, calmVal, px, py, refOp * 0.92);
+    updateMat(M.meteor, t, liveMotion, px, py, meteorOp * 0.82);
+    updateMat(M.fossil, t, liveMotion, px, py, fossilOp * 0.98);
+    updateMat(M.reflection, t, liveMotion, px, py, refOp * 0.92);
     M.reflection.uniforms.uStarBurst.value = state.starBurstPulse;
     M.reflection.uniforms.uSelectedRating.value = state.selectedRating;
     M.reflection.uniforms.uHoveredRating.value = state.hoveredRating;
@@ -372,7 +369,7 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
         renderedPoints: gl.info.render.points,
         drawCalls: gl.info.render.calls,
         fps: fpsState.value,
-        tier: layers.mobile ? "precision-mobile" : "precision-desktop",
+        tier: layers.mobile ? "ultra-still-mobile" : "ultra-still-1.23M",
         chapter: state.activeChapter,
         progress: Number(p.toFixed(3)),
       };
@@ -383,8 +380,8 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
 
   return (
     <>
-      <color ref={bgRef} attach="background" args={["#030504"]} />
-      <fog ref={fogRef} attach="fog" args={["#030504", 16, 44]} />
+      <color ref={bgRef} attach="background" args={["#030403"]} />
+      <fog ref={fogRef} attach="fog" args={["#030403", 16, 44]} />
 
       <points ref={(el) => { ptsRef.current.eye = el; }} geometry={layers.eye.geometry} material={mats.eye} frustumCulled={false} />
       <points ref={(el) => { ptsRef.current.world = el; }} geometry={layers.world.geometry} material={mats.world} frustumCulled={false} />

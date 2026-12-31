@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Inter, IBM_Plex_Mono } from "next/font/google";
+import { Cinzel, Newsreader, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-const cormorant = Cormorant_Garamond({
+const cinzel = Cinzel({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
+  weight: ["500", "600", "700"],
+  variable: "--font-cinzel",
   display: "swap",
 });
 
-const inter = Inter({
+const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: ["300", "400", "500"],
-  variable: "--font-inter",
+  weight: ["400", "500"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
   display: "swap",
 });
 
@@ -25,13 +25,13 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ENTROPY — A Particle Prehistoric Universe",
+  title: "ENTROPY",
   description:
-    "An interactive full-viewport prehistoric universe built purely from over a million GPU particles.",
+    "An original precision particle installation exploring prehistoric terror, deep time, and permanence.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#030204",
+  themeColor: "#030403",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -41,9 +41,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cormorant.variable} ${inter.variable} ${ibmPlexMono.variable} h-full antialiased`}
+      className={`${cinzel.variable} ${newsreader.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[var(--earth-abyss)] text-[var(--bone-ivory)] overflow-x-clip">
+      <body className="min-h-full bg-[#030403] text-[#f3ead8] overflow-x-clip">
         {children}
       </body>
     </html>
