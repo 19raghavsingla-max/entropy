@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
-import { JurassicScene } from "@/scene/JurassicScene";
+import { ParticleUniverseScene } from "@/scene/particleUniverse/ParticleUniverseScene";
 import { SceneErrorBoundary } from "@/scene/SceneErrorBoundary";
 import { StaticStorybookFallback } from "@/scene/StaticStorybookFallback";
 import { getInitialMaxDpr, isWebGLAvailable } from "@/lib/webglSupport";
@@ -11,6 +11,7 @@ import type { StoryControlState } from "@/lib/storyChapters";
 
 interface JurassicCanvasProps {
   stateRef: RefObject<StoryControlState>;
+  reviewAnchorRef?: RefObject<HTMLDivElement | null>;
   onDragStart: (clientX: number, clientY: number) => void;
   onDragEnd: () => void;
   onPointerLeave: () => void;
@@ -19,6 +20,7 @@ interface JurassicCanvasProps {
 
 export function JurassicCanvas({
   stateRef,
+  reviewAnchorRef,
   onDragStart,
   onDragEnd,
   onPointerLeave,
@@ -45,7 +47,7 @@ export function JurassicCanvas({
       <div
         className="relative h-full w-full cursor-grab touch-pan-y select-none active:cursor-grabbing"
         role="img"
-        aria-label="Interactive particle-built Jurassic universe unfolding from an ancient embossed leather book."
+        aria-label="Interactive particle-built prehistoric universe unfolding from a monumental particle book."
         onPointerDown={(e) => {
           if (e.pointerType === "mouse" && e.button !== 0) return;
           onDragStart(e.clientX, e.clientY);
@@ -56,7 +58,7 @@ export function JurassicCanvas({
       >
         <Canvas
           dpr={[1, dpr]}
-          camera={{ fov: 38, near: 0.1, far: 50, position: [0.45, 0.3, 10.2] }}
+          camera={{ fov: 42, near: 0.1, far: 60, position: [0.0, 1.55, 11.4] }}
           gl={{
             antialias: true,
             alpha: false,
@@ -83,7 +85,11 @@ export function JurassicCanvas({
             };
           }}
         >
-          <JurassicScene stateRef={stateRef} onFootstepThump={onFootstepThump} />
+          <ParticleUniverseScene
+            stateRef={stateRef}
+            reviewAnchorRef={reviewAnchorRef}
+            onFootstepThump={onFootstepThump}
+          />
         </Canvas>
       </div>
     </SceneErrorBoundary>

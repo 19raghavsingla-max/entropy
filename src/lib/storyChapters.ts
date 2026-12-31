@@ -156,6 +156,8 @@ export interface StoryControlState {
 
   anatomyFocus: AnatomyRegion;
   reviewSubmitted: boolean;
+  selectedRating: number;
+  hoveredRating: number;
 
   motionPaused: boolean;
   reducedMotion: boolean;
@@ -190,6 +192,8 @@ export function createInitialStoryState(): StoryControlState {
 
     anatomyFocus: "all",
     reviewSubmitted: false,
+    selectedRating: 0,
+    hoveredRating: 0,
 
     motionPaused: false,
     reducedMotion: false,

@@ -1,5 +1,5 @@
-import { JurassicExperience } from "@/components/JurassicExperience";
+import { EntropyParticleExperience } from "@/components/EntropyParticleExperience";
 
-export default function Home() {
-  return <JurassicExperience />;
+export default function HomePage() {
+  return <EntropyParticleExperience />;
 }
