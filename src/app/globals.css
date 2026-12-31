@@ -69,3 +69,24 @@ body {
     0 0 0 1px rgba(245, 207, 114, 0.16),
     inset 0 0 42px rgba(245, 207, 114, 0.04);
 }
+
+@keyframes chapterReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.chapter-reveal {
+  animation: chapterReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapter-reveal {
+    animation: none;
+  }
+}

@@ -261,8 +261,8 @@ export function CosmosScene({ stateRef, onFootstepThump }: CosmosSceneProps) {
   useFrame((_, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const state = stateRef.current;
-    // STILL by default! Only live when user explicitly enables Motion: Alive (and not reducedMotion).
-    const liveMotion = state.reducedMotion || state.motionPaused ? 0 : 1;
+    // ALWAYS LIVE by default (still respects OS prefers-reduced-motion accessibility preference!)
+    const liveMotion = state.reducedMotion ? 0 : 1;
 
     const fpsState = fpsRef.current;
     fpsState.frames += 1;

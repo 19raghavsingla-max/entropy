@@ -66,9 +66,6 @@ export function CosmosExperience() {
   const audioRef = useRef<PrehistoricAudioEngine | null>(null);
 
   const reducedMotion = usePrefersReducedMotion();
-  const [soundEnabled, setSoundEnabled] = useState(false);
-  // STILL BY DEFAULT — zero automatic particle motion, 100% Ultra density preserved!
-  const [motionPaused, setMotionPaused] = useState(true);
   const [activeChapter, setActiveChapter] = useState(0);
 
   const [rating, setRating] = useState<number>(0);
@@ -82,6 +79,8 @@ export function CosmosExperience() {
   useEffect(() => {
     const engine = new PrehistoricAudioEngine();
     audioRef.current = engine;
+    engine.armAutoUnlock();
+    engine.updateAmbience(0);
     return () => {
       engine.dispose();
       audioRef.current = null;
@@ -89,25 +88,14 @@ export function CosmosExperience() {
   }, []);
 
   const noop = useCallback(() => {}, []);
-  const handleMotionToggle = useCallback(() => {
-    setMotionPaused((prev) => !prev);
-  }, []);
 
   const { stateRef, startDrag, endDrag, handlePointerLeave } = useStoryController({
     reducedMotion,
-    motionPaused,
-    soundEnabled,
-    onPauseToggle: handleMotionToggle,
+    motionPaused: false,
+    soundEnabled: true,
+    onPauseToggle: noop,
     onReset: noop,
   });
-
-  const handleSoundToggle = useCallback(() => {
-    setSoundEnabled((prev) => {
-      const next = !prev;
-      audioRef.current?.setEnabled(next);
-      return next;
-    });
-  }, []);
 
   const handleFootstepThump = useCallback(() => {
     audioRef.current?.playFootstepThud();
@@ -201,7 +189,7 @@ export function CosmosExperience() {
           if (chIndex !== stateRef.current.activeChapter) {
             stateRef.current.activeChapter = chIndex;
             setActiveChapter(chIndex);
-            audioRef.current?.playPageTurn();
+            audioRef.current?.playChapterCue(chIndex);
           }
         },
       });
@@ -373,7 +361,7 @@ export function CosmosExperience() {
 
   return (
     <div ref={containerRef} className="relative h-[860vh] w-full bg-[#030403]">
-      {/* Restrained header tinted softly to active chapter accent */}
+      {/* Minimal uninterrupted cinema header — zero toggle buttons! */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-[var(--z-header)] flex items-center justify-between px-[var(--gutter-x)] pt-[calc(var(--gutter-y)+env(safe-area-inset-top))]">
         <span
           translate="no"
@@ -384,31 +372,14 @@ export function CosmosExperience() {
         >
           ENTROPY
         </span>
-
-        <div className="flex items-center gap-5">
-          <button
-            type="button"
-            onClick={handleMotionToggle}
-            aria-pressed={!motionPaused}
-            className="pointer-events-auto font-mono text-[11px] tracking-[0.16em] text-[#f0e5ce]/85 uppercase transition-colors hover:text-[#f5cf72] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5cf72]"
-          >
-            {motionPaused ? "Motion: Still" : "Motion: Live"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleSoundToggle}
-            aria-pressed={soundEnabled}
-            className="pointer-events-auto flex items-center gap-2 font-mono text-[11px] tracking-[0.16em] text-[#f0e5ce]/90 uppercase transition-colors hover:text-[#f5cf72] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f5cf72]"
-          >
-            <span
-              className="block h-1.5 w-1.5 rounded-full transition-colors"
-              style={{ backgroundColor: soundEnabled ? chapter.accentHex : "rgba(255,255,255,0.35)" }}
-              aria-hidden="true"
-            />
-            <span>{soundEnabled ? "Sound On" : "Sound Off"}</span>
-          </button>
-        </div>
+        <span
+          className={`font-mono text-[10px] tracking-[0.24em] uppercase transition-opacity duration-500 ${
+            chapter.index === 0 ? "opacity-0" : "opacity-65"
+          }`}
+          style={{ color: chapter.accentHex }}
+        >
+          {chapter.code} / 07
+        </span>
       </header>
 
       <main className="sticky top-0 h-dvh w-full overflow-hidden">
@@ -434,7 +405,9 @@ export function CosmosExperience() {
           />
         ) : null}
 
-        {renderChapterTypography()}
+        <div key={chapter.index} className="chapter-reveal pointer-events-none absolute inset-0 z-[var(--z-content)]">
+          {renderChapterTypography()}
+        </div>
 
         {/* 07 — REFLECTION: Particle-styled form sending real email via Resend (/api/reflection) */}
         {isReflection ? (
