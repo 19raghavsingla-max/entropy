@@ -25,9 +25,9 @@ const ibmPlexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ENTROPY — The Lost Age",
+  title: "ENTROPY — A Particle Prehistoric Universe",
   description:
-    "A million-point interactive prehistoric universe unfolding from a monumental particle book.",
+    "An interactive full-viewport prehistoric universe built purely from over a million GPU particles.",
 };
 
 export const viewport: Viewport = {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Canvas } from "@react-three/fiber";
 import * as THREE from "three";
-import { ParticleUniverseScene } from "@/scene/particleUniverse/ParticleUniverseScene";
+import { CosmosScene } from "@/scene/cosmos/CosmosScene";
 import { SceneErrorBoundary } from "@/scene/SceneErrorBoundary";
 import { StaticStorybookFallback } from "@/scene/StaticStorybookFallback";
 import { getInitialMaxDpr, isWebGLAvailable } from "@/lib/webglSupport";
@@ -20,7 +20,6 @@ interface JurassicCanvasProps {
 
 export function JurassicCanvas({
   stateRef,
-  reviewAnchorRef,
   onDragStart,
   onDragEnd,
   onPointerLeave,
@@ -47,7 +46,7 @@ export function JurassicCanvas({
       <div
         className="relative h-full w-full cursor-grab touch-pan-y select-none active:cursor-grabbing"
         role="img"
-        aria-label="Interactive particle-built prehistoric universe unfolding from a monumental particle book."
+        aria-label="Interactive full-viewport prehistoric universe built entirely from GPU particles."
         onPointerDown={(e) => {
           if (e.pointerType === "mouse" && e.button !== 0) return;
           onDragStart(e.clientX, e.clientY);
@@ -58,7 +57,7 @@ export function JurassicCanvas({
       >
         <Canvas
           dpr={[1, dpr]}
-          camera={{ fov: 42, near: 0.1, far: 60, position: [0.0, 1.55, 11.4] }}
+          camera={{ fov: 44, near: 0.1, far: 64, position: [0.0, 2.2, 11.4] }}
           gl={{
             antialias: true,
             alpha: false,
@@ -85,11 +84,7 @@ export function JurassicCanvas({
             };
           }}
         >
-          <ParticleUniverseScene
-            stateRef={stateRef}
-            reviewAnchorRef={reviewAnchorRef}
-            onFootstepThump={onFootstepThump}
-          />
+          <CosmosScene stateRef={stateRef} onFootstepThump={onFootstepThump} />
         </Canvas>
       </div>
     </SceneErrorBoundary>

@@ -1,5 +1,5 @@
-import { EntropyParticleExperience } from "@/components/EntropyParticleExperience";
+import { CosmosExperience } from "@/components/CosmosExperience";
 
 export default function HomePage() {
-  return <EntropyParticleExperience />;
+  return <CosmosExperience />;
 }
