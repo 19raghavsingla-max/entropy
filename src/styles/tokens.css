@@ -1,35 +1,38 @@
-/* ENTROPY — Prototype 01 Design Tokens */
+/* ENTROPY — The Lost Age Design Tokens */
 
 :root {
-  /* Surface & Void Hierarchy */
-  --void-obsidian: #050506;
-  --void-abyss: #090a0c;
-  --void-graphite: #121317;
-  --void-steel: #1c1f24;
+  /* Prehistoric Earth & Parchment Palette */
+  --earth-abyss: #090b08;
+  --earth-forest: #11160f;
+  --earth-moss: #263421;
+  --leather-dark: #1d140e;
+  --parchment-cream: #dfd2b5;
+  --parchment-aged: #c4b08a;
+  --bone-ivory: #ece3cf;
 
-  /* Ink & Highlights */
-  --ink-highlight: #f4f5f7;
-  --ink-silver: #c9cdd4;
-  --ink-muted: #8b919c; /* >= 5.9:1 contrast on #050506 */
-  --ink-subtle: #666c76; /* decorative hairlines only */
+  /* Atmospheric Highlights */
+  --amber-glow: #e0a452;
+  --amber-bright: #f2c478;
+  --ember-dusk: #c85c30;
+  --ink-muted: #a3a693; /* >= 6.5:1 contrast on #090b08 */
 
   /* Hairlines & Overlays */
-  --rule-hairline: rgba(255, 255, 255, 0.1);
-  --rule-strong: rgba(255, 255, 255, 0.24);
-  --surface-veil: rgba(5, 5, 6, 0.78);
-  --surface-control: rgba(12, 13, 16, 0.72);
+  --rule-hairline: rgba(236, 227, 207, 0.14);
+  --rule-strong: rgba(224, 164, 82, 0.42);
+  --surface-control: rgba(13, 15, 11, 0.72);
+  --surface-drawer: rgba(10, 11, 8, 0.96);
 
   /* Typography */
-  --font-display: var(--font-inter-tight), "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-display: var(--font-inter), "Inter", "Helvetica Neue", Arial, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
 
-  /* Motion Curves (deliberate, architectural) */
+  /* Motion Curves */
   --ease-architectural: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-press: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Safe-area spacing */
-  --gutter-x: clamp(1.25rem, 3.6vw, 3.75rem);
+  --gutter-x: clamp(1.25rem, 3.8vw, 3.75rem);
   --gutter-y: clamp(1rem, 2.6vh, 2rem);
 
   /* Z-index layers */

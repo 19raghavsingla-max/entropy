@@ -2,15 +2,16 @@
 @import "../styles/tokens.css";
 
 @theme inline {
-  --color-background: var(--void-obsidian);
-  --color-foreground: var(--ink-highlight);
+  --color-background: var(--earth-abyss);
+  --color-foreground: var(--bone-ivory);
+  --font-serif: var(--font-serif);
   --font-sans: var(--font-display);
   --font-mono: var(--font-mono);
 }
 
 html {
   color-scheme: dark;
-  background-color: var(--void-obsidian);
+  background-color: var(--earth-abyss);
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
 }
@@ -28,16 +29,15 @@ html {
 }
 
 body {
-  background-color: var(--void-obsidian);
-  color: var(--ink-highlight);
+  background-color: var(--earth-abyss);
+  color: var(--bone-ivory);
   font-family: var(--font-display);
-  font-feature-settings: "ss01" on, "cv01" on;
   touch-action: manipulation;
 }
 
 ::selection {
-  background-color: var(--ink-highlight);
-  color: var(--void-obsidian);
+  background-color: var(--amber-glow);
+  color: var(--earth-abyss);
 }
 
 @keyframes entropy-scroll-sweep {
@@ -50,7 +50,7 @@ body {
 }
 
 .entropy-scroll-tick {
-  animation: entropy-scroll-sweep 2.2s var(--ease-architectural) infinite;
+  animation: entropy-scroll-sweep 2.4s var(--ease-architectural) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
